@@ -29,8 +29,19 @@ const HASHES_AT_SOURCE = {
 const manifest = JSON.parse(read(path.join(ROOT, "plugin.json")));
 const agent = manifest.contributes.agents[0];
 const fixture = JSON.parse(read(path.join(ROOT, "fixtures/detection-v1.json")));
-// Daintree compiles primary patterns with the "im" flags; mirror that here.
-const patterns = agent.detection.primaryPatterns.map((s) => new RegExp(s, "im"));
+// Reviewed literal copy of this manifest's exact single primary pattern,
+// carrying Daintree's "im" flags; the patterns array names it for the
+// fixture loops, and the manifest strings themselves are never compiled here.
+const primaryPattern = /^── [⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] Working(?: \([^()\s]+ to interrupt\))? ─+$/im;
+const patterns = [primaryPattern];
+
+// Named assertion helper: exact ordered identity between a declared
+// primaryPatterns array and the reviewed literal — every declared pattern
+// equals the literal's .source, in order, with the literal's flags exactly "im".
+const assertPatternsIdentical = (declared, literal) => {
+  assert.equal(literal.flags, "im", "literal flags must be exactly im");
+  assert.deepEqual(declared, [literal.source], "declared primaryPatterns must equal the literal's source, in order");
+};
 
 test("manifest: identity, schema pin, engine floor, capability", () => {
   assert.equal(manifest.name, "digitalfrontier.flynn");
@@ -86,6 +97,14 @@ test("detection: negatives never match — drafts, bare spinners, idle lines", (
   for (const n of fixture.negatives) {
     for (const i of patterns.keys()) assert.ok(!patterns[i].test(n.line), `false positive ${i}: ${n.line}`);
   }
+});
+
+test("detection: declared primaryPatterns are exactly the reviewed literal", () => {
+  assertPatternsIdentical(agent.detection.primaryPatterns, primaryPattern);
+  assert.throws(() => assertPatternsIdentical(["^OtherFixture$"], primaryPattern),
+    "a changed anchored string must be rejected");
+  assert.throws(() => assertPatternsIdentical([primaryPattern.source, "^OtherFixture$"], primaryPattern),
+    "a second unexpected pattern must be rejected");
 });
 
 test("detection regression: host multiline last-N-lines mode (ANSI stripped)", () => {

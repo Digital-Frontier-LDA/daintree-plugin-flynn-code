@@ -69,7 +69,7 @@ The CLI collects extension load and flag errors before session creation. The blo
 | External file | SHA-256 |
 |---|---|
 | `guard/flynn-worker-guard.ts` | `980f9babb83b86f94587cd8e8cbcbfce68ec4588c912a61abdb2b67e13959dfc` |
-| `guard/policy.mjs` | `037ca5f7a051dd001b60342e34f7fdae329fd8a7a07f641df2a23c6352378e28` |
+| `guard/policy.mjs` | `34b27df8d633815ca156c64b76742fe6b3c53d7eabf43c4b527d31d7eca80a9d` |
 
 Keep the pair together, outside the five-file archive, and verify both as regular files at mode 0444. The built-in Flynn provider uses `https://api.flynn.digitalfrontier.so/v1`. It prefers a stored credential over runtime resolution. Require a fresh private home and `FLYNN_CODING_AGENT_DIR` with no existing login. Allow only an approved origin- and model-scoped host helper. Restrict the active model to `flynn/qwen3.8-27b-thinking` at high with no fallback or secondary model. Verify the effective request, model, tools and missing-key behavior.
 
@@ -80,6 +80,25 @@ Keep the pair together, outside the five-file archive, and verify both as regula
 - [packages/ai/src/providers/flynn.ts 45-70](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/ai/src/providers/flynn.ts#L45-L70)
 - [packages/ai/src/api/openai-completions.ts 887-893](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/ai/src/api/openai-completions.ts#L887-L893)
 - [packages/ai/src/api/openai-completions.ts 1592-1594](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/ai/src/api/openai-completions.ts#L1592-L1594)
+
+## Validator controls
+
+`test/sdk-schema.test.mjs` requires a fresh, private, writable `TMPDIR` outside the checkout. The SDK [uses issue paths in diagnostics](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/packages/daintree-plugin/src/commands/validate.ts#L87-L111). Require zero warnings and only the stated error for each refusal.
+
+| Manifest | Origin | Required outcome |
+|---|---|---|
+| Original | User | Accept |
+| Original | Project | [Missing project declaration](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/electron/schemas/plugin/validation/scope.ts#L56-L65) at `scope` |
+| Only `scope` set to `project` | Project | [App-wide agent registration unavailable](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/electron/schemas/plugin/validation/scope.ts#L155-L178) at `contributes.agents` |
+| Only `capabilities` emptied | User | [Missing registration capability](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/electron/schemas/plugin/validation/agents.ts#L15-L31) at `contributes.agents` |
+
+The [project runtime check](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/electron/schemas/plugin/validation/context.ts#L24-L30) uses the declared scope or instance mode. Forcing discovery origin alone cannot substitute for the declared-project control. The [Daintree workspace](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/package.json#L32-L36) requires Node 22.23.2 or newer to build this SDK.
+
+## Detection and guard controls
+
+[test/plugin.test.js](test/plugin.test.js) compares the declared primary patterns in order with fixed regular expression literals using the `im` flags. An altered declaration must fail the comparison. The detection fixtures use the reviewed literals directly.
+
+The [option tests](test/option-scope.test.mjs) add 166 cases. The first 88 cover syntax options, leading assignments, altered arguments and segment boundaries. The other 78 distinguish bare and path-qualified wrappers, read commands, missing targets and nested wrappers. The original 58 parity fixtures in [cases.tsv](guard/cases.tsv) remain separate. See [the guard rules](guard/README.md#syntax-checks).
 
 ## Offline proof still required
 
