@@ -69,7 +69,7 @@ The CLI collects extension load and flag errors before session creation. The blo
 | External file | SHA-256 |
 |---|---|
 | `guard/flynn-worker-guard.ts` | `980f9babb83b86f94587cd8e8cbcbfce68ec4588c912a61abdb2b67e13959dfc` |
-| `guard/policy.mjs` | `34b27df8d633815ca156c64b76742fe6b3c53d7eabf43c4b527d31d7eca80a9d` |
+| `guard/policy.mjs` | `3ccdba1dbeca8fc1032b2de70a337a3f12032e303558a92cd8fe77b7ac114805` |
 
 Keep the pair together, outside the five-file archive, and verify both as regular files at mode 0444. The built-in Flynn provider uses `https://api.flynn.digitalfrontier.so/v1`. It prefers a stored credential over runtime resolution. Require a fresh private home and `FLYNN_CODING_AGENT_DIR` with no existing login. Allow only an approved origin- and model-scoped host helper. Restrict the active model to `flynn/qwen3.8-27b-thinking` at high with no fallback or secondary model. Verify the effective request, model, tools and missing-key behavior.
 
@@ -98,7 +98,7 @@ The [project runtime check](https://github.com/daintreehq/daintree/blob/65dbea3a
 
 [test/plugin.test.js](test/plugin.test.js) compares the declared primary patterns in order with fixed regular expression literals using the `im` flags. An altered declaration must fail the comparison. The detection fixtures use the reviewed literals directly.
 
-The [option tests](test/option-scope.test.mjs) add 166 cases. The first 88 cover syntax options, leading assignments, altered arguments and segment boundaries. The other 78 distinguish bare and path-qualified wrappers, read commands, missing targets and nested wrappers. The original 58 parity fixtures in [cases.tsv](guard/cases.tsv) remain separate. See [the guard rules](guard/README.md#syntax-checks).
+The [option tests](test/option-scope.test.mjs) add 88 + 78 + 20 = 186 unique inert cases, plus a cardinality assertion, separate from the original 58 parity fixtures in [cases.tsv](guard/cases.tsv). The first 88 cover syntax options, leading assignments, altered arguments and segment boundaries. The next 78 distinguish bare and path-qualified wrappers, read commands, missing targets and nested wrappers. The added 20 cover direct readers, environment changes, versioned names and pipelines or sequences. A separate test checks both command substitution forms and a direct read. See [the guard rules](guard/README.md#syntax-checks).
 
 ## Offline proof still required
 
@@ -106,7 +106,7 @@ The [option tests](test/option-scope.test.mjs) add 166 cases. The first 88 cover
 
 2. Supply `P8_SDK_DIR` and `P8_SDK_INDEX_SHA256` from an independently verified, read-only SDK 0.2.0 build of Daintree `65dbea3a71e9cf6dc4f312cea5387f400000689e`. Check the dependency tree and root lock digest `55216a84521f206189103ba66c663ce33d1932ae922211a209ee09fe8ee9d40e` externally. A locally computed entrypoint hash alone is insufficient. Verify user acceptance and project refusal.
 
-3. On the exact commit run `node --test` twice on independent clean exports. Report run IDs and counts. Require zero skips, failures and cancellations. In test/worker-guard.test.mjs check that M1 catches loss of the deny list, M2 loss of error refusal, M3 loss of tool allowlisting and M4 loss of wrapper handling. Check each close refusal and every positive path. No execution result is claimed here.
+3. On the exact commit run `node --test` twice on independent clean exports. Report run IDs and counts. Require zero skips, failures and cancellations. In test/worker-guard.test.mjs check that M1 catches loss of the deny list, M2 loss of error refusal, M3 loss of tool allowlisting, M4 loss of wrapper handling and M6 loss of assignment refusal. Check each close refusal and every positive path. No execution result is claimed here.
 
 4. Verify SDK package selection in dry-run mode. Compare two independent outputs of `node tools/bundle.mjs pack .` redirected into private scratch. Require the exact five members, matching bytes and SHA-256. Commit the verified SHA256SUMS at the eventual release revision and run `node tools/bundle.mjs verify . SHA256SUMS` on that revision.
 
