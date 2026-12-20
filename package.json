@@ -1,0 +1,8 @@
+{
+	"name": "digitalfrontier-daintree-plugin-flynn",
+	"version": "0.1.0",
+	"private": true,
+	"scripts": {
+		"package": "zip -q -X -9 -FS digitalfrontier.flynn-0.1.0.dntr plugin.json icons/flynn.svg skills/operating-flynn.md README.md"
+	}
+}
