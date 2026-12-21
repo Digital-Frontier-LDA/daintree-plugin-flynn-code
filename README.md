@@ -1,76 +1,58 @@
-# daintree-plugin-flynn-code
+# Flynn Code for Daintree
 
-Declarative app-level Daintree plugin for Daintree 0.54.0 or later and the Flynn CLI
-`@digitalfrontier/flynn-code` 1.9.2-flynn.1. It registers Flynn Code as the first-class
-agent `digitalfrontier.flynn` with one operating skill. No panels, no dist, no build
-script. Daintree does not build.
+This plugin adds [Flynn Code](https://www.npmjs.com/package/@digitalfrontier/flynn-code), Digital Frontier's terminal coding agent, to Daintree as an agent you can launch by name.
 
-## What the manifest declares
+It is a set of declarations with no code of its own: an agent entry, an icon and one skill. It does not install the Flynn CLI or change its settings.
 
-`plugin.json` registers the `flynn` agent under the `agent:register` capability and the
-`operating-flynn` skill. It contributes no panels and no agent MCP surface.
+## Requirements
 
-## Discovery
+- Daintree 0.54.0 or later.
+- The `flynn` CLI from npm, which needs Node.js 22.19 or later:
 
-Daintree discovers the `flynn` binary three ways. It scans PATH for the executable name
-`flynn`, checks the npm package name `@digitalfrontier/flynn-code`, and checks the two
-native paths declared in the manifest.
+  ```sh
+  npm install -g @digitalfrontier/flynn-code
+  ```
 
-## State detection
+- A Flynn account. You sign in with `/login` inside Flynn Code.
 
-Only the border indicator is declared. It matches the full border line around the spinner
-and the word Working, scanned across the last 10 lines of the pane. No completion pattern
-is declared, so nothing else sets the active state.
+This version was written against `@digitalfrontier/flynn-code` 1.9.2-flynn.1.
 
-## Initial prompts
+## Install
 
-An interactive pane takes the prompt after `--`. A headless one-shot adds `--print` and
-exits after the reply.
+1. In Daintree, open **Settings → Plugins → Add a catalog** and paste:
 
-The `--` separator does not protect an initial `@file`. A positional after `--` that
-starts with `@` is parsed as a file argument, so a prompt that begins with an @-file
-reference is consumed as a file read, never sent as text.
+   ```
+   https://digital-frontier-lda.github.io/daintree-harness-catalog/catalog.json
+   ```
 
-## Session resume
+2. Install **Flynn Code** and approve agent registration, the only capability it requests.
+3. Launch **Flynn Code** from the agent picker.
+4. In the new pane, run `/login` and choose **Sign in with Flynn** to sign in through your browser, or choose to paste an API key from [flynn.digitalfrontier.so/keys](https://flynn.digitalfrontier.so/keys).
 
-Daintree assigns the session id. The manifest resumes a pane with `--session <id>` and
-assigns a fresh exact id with `--session-id <id>`. A fresh `--session-id` launch carries
-neither `--session` nor `--continue`, independent of whether a newer session exists.
-`--continue` is a separate explicit resume of the most recent session for the current
-directory, never an automatic fallback.
+Flynn Code saves the key it uses. The plugin does not read or store it.
 
-## Guarded workers
+## What it declares
 
-The worker gate is documented separately from discovery in `guard/README.md`. A guarded
-worker launches empty: `agentLaunchFlags` is required, carrying the whole guard flag
-set as one argv vector of separate elements — `--no-extensions`, `-e`, one separate
-absolute guard path, `--no-mcp`, `--df-flynn-guard-v1` — and only the startup prompt
-is omitted. The initial prompt is never combined with `agentLaunchFlags`. Before any
-separate task send, the operator verifies active control in the live session.
-Registration order and a recognized flag alone do not establish integrity,
-enforcement, tool identity, absence of other tools, or lack of earlier model traffic.
-A missing guard, an absent flag in argv, or any failed check means the worker gets
-no work. Workers run a keyless, isolated profile only. The guard does not confine
-the worker. It filters only the six tool names and the first word of each bash
-command segment, fail-closed, and it acts independently of the model. Worker
-isolation requires separate process, filesystem, and network confinement that the
-guard does not provide. The operator also verifies the live session's effective
-tools and that it is the sole `flynn/qwen3.8-27b-thinking` session at the high
-thinking level, with no secondary model or fallback.
+| Area | Declaration |
+|---|---|
+| Finding the CLI | `flynn` on PATH, the npm package, or `~/.local/bin/flynn` (`%USERPROFILE%\.local\bin\flynn.exe` on Windows) |
+| Launch | `flynn --tui-mode regular`, so Flynn Code runs in the normal terminal view |
+| Opening prompt | Passed after `--`. A one-shot run adds `--print` and exits after the reply |
+| Working state | The `Working` line Flynn Code draws in its input border |
+| Resume | Daintree assigns a session ID at launch and reopens that session with `--session`. `--continue` opens the latest session in the directory |
+| Skill | `operating-flynn`, which tells other agents how to run Flynn Code |
 
-Until a live session shows that state and a refusal proof exists, no claim about the
-model, tools, or effective policy. No fallback.
+## Known limits
 
-## Archive boundary
+- A prompt that starts with `@` is read as a file reference, even after `--`.
+- Only the `Working` line is declared. Retrying, compacting and summarizing have no pattern of their own.
 
-The declarative archive holds the manifest, icon, skill, README, and LICENSE only. The
-guard code and the close tool in `tools/close-gate.mjs` are outside it.
+## Worker guard
 
-## Attribution and provenance
+The [`guard/`](https://github.com/Digital-Frontier-LDA/daintree-plugin-flynn-code/tree/main/guard) folder of this repository holds an optional Flynn Code extension that limits which tools and shell commands a worker session may call. It is not part of the installed plugin, and the plugin does not need it.
 
-Static extraction from the `integrations/daintree/` folder of Digital Frontier's flynn-code
-at commit `c1d6419f7b1d29228611e473b52e76efd1288310`.
-License: MIT Copyright (c) 2026 Earendil Inc., preserved verbatim in `LICENSE`. Digital
-Frontier is credited for the Flynn Code integration, and no exclusive right is inferred.
+The guard checks tool names and the first word of each shell command. It is not a sandbox and has not been proven in a live session. Read its README before you rely on it.
 
-This copy is a private, unproven draft, and nothing here claims the plugin is verified or ready.
+## License
+
+MIT, see [LICENSE](LICENSE). Flynn Code is Digital Frontier's fork of [Pi](https://github.com/earendil-works/pi) by Earendil Inc., whose copyright notice is kept in the license.

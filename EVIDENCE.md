@@ -1,6 +1,6 @@
 # Flynn Code verification record
 
-**Private draft. Unqualified for unattended work.** This is a proposed successor to the existing Flynn agent. Use one registration only. Nothing here changes the current app, credentials, trust or agent settings.
+**Not qualified for unattended work.** This is a proposed successor to the existing Flynn agent. Use one registration only. Nothing here changes the current app, credentials, trust or agent settings.
 
 ## Identity
 
@@ -8,7 +8,19 @@ The private source pin is [Digital-Frontier-LDA/flynn-code at `c1d6419f7b1d29228
 
 The installed package on the Pro reports this version. Its `dist/bundle/cli.js` has SHA-256 `e79626f2dd6f94aa45d30f3fa63cd84319a6eefcd150b353cfaf274366926774`. This is a file digest. The npm value covers a different object, the distribution archive. Neither package metadata record exposes a build commit. No matching release tag or npm provenance attestation was found. Hold for independent distribution and source verification.
 
-The icon is the tile-less Flynn mark from flynn-code commit `90306a09f`, SHA-256 `c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4`. That commit is not on GitHub yet, so the match was checked only against the local repository. The [MIT license](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/LICENSE) matches the pinned Git blob byte for byte, SHA-256 `4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7`. Retain the original attribution. No CLI binary ships in this plugin.
+The icon is the Flynn mark from OpenMix commit `000f695f126c93c2f5bd7365f021e7a23975351b`, "feat(openmix-6dlf): the Flynn logo in the dashboard (#1558)", file `dashboard/src/app/icon.svg` (SHA-256 `bf1ab7ffe75fbdc222cb9c5a0b97904bb8d0df16836350a3e16b010c4af4a58f`). The commit is on that repository's main branch. The repository is private. Both F strokes use the source path data unchanged. The dark tile was removed, the fill changed from `#F8F5EF` to `#0d0d0d`, and the strokes centered in a square view box, because Daintree draws an icon as a one-color silhouette. The result has SHA-256 `c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4`. The [MIT license](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/LICENSE) matches the pinned Git blob byte for byte, SHA-256 `4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7`. Retain the original attribution. No CLI binary ships in this plugin.
+
+The five packaged files of version 0.2.0:
+
+| File | SHA-256 |
+|---|---|
+| `plugin.json` | `7f7fca8742e69b25b018cc7f77c569656ae2c2be840d438dd29ceeb75353b9fc` |
+| `LICENSE` | `4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7` |
+| `README.md` | `2159f5b95739c2d0c9d824a3bef26bbd0aae8f39e5d0007d8c54762a0a867dd0` |
+| `icons/flynn.svg` | `c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4` |
+| `skills/operating-flynn.md` | `828e2aabe3ae4997e8803f7c98617347a082252a5c08ff45b99ef89fee6ce95e` |
+
+`node tools/bundle.mjs pack .` builds them into an archive with SHA-256 `6c9dc48b63e756b972ab3569b2e64dec1b4b4ad81702d0705042c00e7b6ba7dc`.
 
 - [packages/coding-agent/package.json 2-12](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/package.json#L2-L12)
 - [packages/coding-agent/package.json 86](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/package.json#L86)

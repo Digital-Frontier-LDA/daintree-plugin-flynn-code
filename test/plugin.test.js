@@ -21,7 +21,8 @@ const sha256File = (p) => crypto.createHash("sha256").update(fs.readFileSync(pat
 // SHA-256 of the identity files at the pinned immutable source commit
 // (LICENSE sits at the repo root in that extraction).
 const PROVENANCE_COMMIT = "c1d6419f7b1d29228611e473b52e76efd1288310";
-// The icon is pinned separately: the tile-less mark from flynn-code 90306a09f.
+// The icon is pinned to its own bytes: the F strokes of OpenMix 000f695f1
+// dashboard/src/app/icon.svg, without the tile (see EVIDENCE.md).
 const HASHES_AT_SOURCE = {
   "icons/flynn.svg": "c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4",
   "LICENSE": "4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7",
@@ -185,7 +186,7 @@ test("manifest: ungrounded fields and claims stay absent", () => {
   assert.ok(!/(inputLine|sessionIdPattern|quitCommand|bootCompletePatterns|promptPatterns|completionPatterns)/.test(read(path.join(ROOT, "plugin.json"))));
 });
 
-test("payload: icon identical to source at 90306a09f, LICENSE at " + PROVENANCE_COMMIT, () => {
+test("payload: icon matches its pinned bytes, LICENSE identical to source at " + PROVENANCE_COMMIT, () => {
   assert.equal(agent.iconId, "./icons/flynn.svg");
   assert.match(read(path.join(ROOT, agent.iconId)), /^<svg[\s>]/);
   for (const [file, hash] of Object.entries(HASHES_AT_SOURCE)) assert.equal(sha256File(file), hash, file);
