@@ -2,14 +2,22 @@
 // guard/policy.mjs. Isolated Linux, heavy only: the hook path arrives solely
 // as P8_HOOK (absolute, regular file, digest-pinned); the cases file is
 // digest-pinned. Only the verified hook source is executed, with its fixed
-// interpreter and environment; no fixture, case row, or environment value is
-// ever executed, interpolated, or printed as a command; failure messages are
-// fixed strings. No skip: anything that cannot pass fails.
-//   P8_HOOK=/abs/path/no-interpreter-hook.sh node --test test/hook-parity.test.mjs
+// interpreter and environment; no fixture or case row is ever executed,
+// interpolated, or printed as a command, and the only environment value used
+// is the jq directory described below; failure messages are fixed strings.
+// No skip: anything that cannot pass fails.
+// The hook needs jq and sets its own PATH, so a jq outside that PATH is never
+// found. P8_JQ (absolute path of an executable file named jq) names the jq to
+// use; without it the first jq on PATH is used. After the digest check, that
+// jq's directory goes first in the PATH line of the in-memory hook text and in
+// the hook's environment. Nothing else in the hook changes. No jq is a failure.
+//   P8_HOOK=/abs/path/no-interpreter-hook.sh P8_JQ=/abs/path/jq \
+//     node --test test/hook-parity.test.mjs
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lstatSync, realpathSync, readFileSync } from 'node:fs';
+import { accessSync, constants, lstatSync, realpathSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -37,6 +45,36 @@ function loadPinned(p, expected) {
   }
 }
 
+// The jq the hook will run: P8_JQ if set, else the first jq on PATH.
+function findJq(env) {
+  const usable = (p) => {
+    try {
+      accessSync(p, constants.X_OK);
+      return statSync(p).isFile();
+    } catch {
+      return false;
+    }
+  };
+  if (env.P8_JQ !== undefined) {
+    assert.ok(path.isAbsolute(env.P8_JQ) && path.basename(env.P8_JQ) === 'jq' && usable(env.P8_JQ),
+      'P8_JQ must be the absolute path of an executable file named jq');
+    return env.P8_JQ;
+  }
+  const found = (env.PATH ?? '').split(path.delimiter).filter((d) => path.isAbsolute(d))
+    .map((d) => path.join(d, 'jq')).find(usable);
+  assert.ok(found, 'no jq found: set P8_JQ to its absolute path or put jq on PATH');
+  return found;
+}
+
+// Puts jqDir first in the hook's single PATH line. The directory becomes shell
+// text, so only plain path characters are accepted.
+function withJqFirst(hookText, jqDir) {
+  assert.match(jqDir, /^\/[A-Za-z0-9._+/-]*$/, 'jq directory has characters that are unsafe in the hook PATH');
+  const line = /^PATH=(\/.*)$/gm;
+  assert.equal([...hookText.matchAll(line)].length, 1, 'hook must set PATH on exactly one line');
+  return hookText.replace(line, (_, dirs) => `PATH=${jqDir}:${dirs}`);
+}
+
 // expect \t source \t command; '#' and blank lines are format; every other
 // line must be a complete row, else a fixed error is thrown — never skipped.
 // The two-character sequence backslash-n decodes to a newline, nothing else.
@@ -55,10 +93,10 @@ function parseCases(text) {
 
 // Production-shaped hook call: fixed interpreter and environment, the JSON
 // envelope on stdin only; a row's command enters only as JSON, never shell.
-function runHook(hookText, command) {
+function runHook(hookText, jqDir, command) {
   const res = spawnSync('/bin/bash', ['--noprofile', '--norc', '-c', hookText], {
     input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
-    env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' },
+    env: { PATH: `${jqDir}:/usr/bin:/bin`, LC_ALL: 'C' },
     timeout: 3000, maxBuffer: 16384, shell: false,
   });
   assert.ok(res.error == null, 'hook spawn failed');
@@ -83,8 +121,10 @@ test('parseCases rejects malformed rows', () => {
 
 test('hook and guard agree on every row', () => {
   assert.equal(process.platform, 'linux', 'isolated linux only');
-  const hookText = loadPinned(process.env.P8_HOOK, HOOK_SHA);
-  assert.ok(hookText, 'hook missing, not regular, or digest mismatch');
+  const pinnedHook = loadPinned(process.env.P8_HOOK, HOOK_SHA);
+  assert.ok(pinnedHook, 'hook missing, not regular, or digest mismatch');
+  const jqDir = path.dirname(findJq(process.env));
+  const hookText = withJqFirst(pinnedHook, jqDir);
   const casesText = loadPinned(CASES, CASES_SHA);
   assert.ok(casesText, 'cases digest mismatch');
   const rows = parseCases(casesText);
@@ -99,7 +139,7 @@ test('hook and guard agree on every row', () => {
   for (const r of rows) {
     const hookAllow = r.src === 'guard' ? true : r.want; // guard rows: the hook allows them
     assert.equal(judgeBash(r.cmd).allow, r.want, 'guard verdict');
-    const rc = runHook(hookText, r.cmd);
+    const rc = runHook(hookText, jqDir, r.cmd);
     const got = rc === 0 ? true : rc === 2 ? false : null;
     assert.ok(got !== null, 'hook exit must be 0 or 2');
     assert.equal(got, hookAllow, 'hook verdict');

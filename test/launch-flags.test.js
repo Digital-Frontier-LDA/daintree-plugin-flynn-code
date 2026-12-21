@@ -25,7 +25,7 @@
 // shared/utils/launchPromptArg.ts): a fresh launch emits the registry args,
 // then the pre-assigned --session-id value, then the user flags, then the
 // prompt form for a trimmed nonblank prompt; a resume replays the persisted
-// base args + flags and appends the --session <id> pair with no inline
+// base args + flags and appends the --session-id <id> pair with no inline
 // prompt. The manifest intentionally has no sessionIdPattern, so the session
 // checks verify the flag's position and value in the assembled argv instead
 // of matching a pattern.
@@ -224,8 +224,8 @@ function twoStep(recorder, flags, prompt) {
 }
 
 // Real resume of the saved session: the persisted base args + flags, then
-// the manifest's --session {sessionId} pair at the tail of the options. No
-// inline prompt, no reassignment (--session-id), no stale --continue. The
+// the manifest's --session-id {sessionId} pair at the tail of the options,
+// exactly once. No inline prompt, no --session, no stale --continue. The
 // separate plain input is recorded only after the delivery passes
 // verification.
 function resumeLaunch(recorder, flags, sessionId, input) {
@@ -242,12 +242,12 @@ function resumeLaunch(recorder, flags, sessionId, input) {
   return { ok: true, code: 0, violations: [], deliveries: 1, inputs: 1 };
 }
 
-// The --session slot of a real resume: the flag must sit at the tail of the
+// The --session-id slot of a real resume: the flag must sit at the tail of the
 // options, right after the persisted base args and flags, with the id as its
 // attached value. A missing, misplaced or unattached slot is reported with
 // its actual position (-1 when absent).
 function sessionSlot(argv, flagCount) {
-  const index = argv.indexOf("--session");
+  const index = argv.indexOf("--session-id");
   if (index === -1) return { ok: false, index: -1, value: undefined };
   if (index !== agent.args.length + flagCount) return { ok: false, index, value: undefined };
   const value = argv[index + 1];
@@ -258,8 +258,7 @@ function sessionSlot(argv, flagCount) {
 }
 
 // The id attached to a given session flag (assignment or resume), or
-// undefined when the flag is absent or carries no plain value. This is what
-// distinguishes the initial-assigned id from the saved-session resume id.
+// undefined when the flag is absent or carries no plain value.
 function extractId(argv, flag) {
   const i = argv.indexOf(flag);
   if (i === -1 || i + 1 >= argv.length) return undefined;
@@ -529,7 +528,7 @@ t(() => {
   assert.equal(argv.indexOf("--session-id"), agent.args.length);
   assert.equal(argv[agent.args.length + 1], SESSION_ID);
   assert.equal(count(argv, "--session-id"), 1);
-  // the assignment flag is distinct from the resume flag and from continue
+  // the CLI refuses --session-id next to --session or --continue
   assert.equal(count(argv, "--session"), 0);
   assert.equal(count(argv, "--continue"), 0);
   // the prompt form is the tail, filled exactly once
@@ -544,10 +543,10 @@ t(() => {
 t(() => {
   // Real resume of the saved session. The manifest has no sessionIdPattern,
   // so there is no pattern to match: the persisted base args + flags are
-  // replayed and the id is supplied as the --session value at the tail.
+  // replayed and the id is supplied as the --session-id value at the tail.
   assert.equal("sessionIdPattern" in agent.resume, false);
   assert.equal(agent.resume.kind, "session-id");
-  assert.deepEqual(fillSession(agent.resume.args), ["--session", SESSION_ID]);
+  assert.deepEqual(fillSession(agent.resume.args), ["--session-id", SESSION_ID]);
   const rec = makeRecorder();
   const res = resumeLaunch(rec, DUMMY_FLAGS, SESSION_ID, "resume task");
   assert.equal(res.ok, true);
@@ -555,22 +554,23 @@ t(() => {
   assert.equal(res.deliveries, 1);
   assert.equal(res.inputs, 1);
   assert.equal(rec.argvs.length, 1);
-  assert.deepEqual(rec.argvs[0], [...agent.args, ...DUMMY_FLAGS, "--session", SESSION_ID]);
-  // the actual --session position and value (in place of the removed pattern)
+  assert.deepEqual(rec.argvs[0], [...agent.args, ...DUMMY_FLAGS, "--session-id", SESSION_ID]);
+  // the actual --session-id position and value (in place of the removed pattern)
   const slot = sessionSlot(rec.argvs[0], DUMMY_FLAGS.length);
   assert.equal(slot.ok, true);
   assert.equal(slot.index, agent.args.length + DUMMY_FLAGS.length);
   assert.equal(slot.value, SESSION_ID);
-  // no inline prompt, no reassignment, no stale --continue
+  // no inline prompt, no --session, no stale --continue
   assert.equal(rec.argvs[0].includes("--"), false);
   assert.deepEqual(parseArgv(rec.argvs[0]).messageTokens, []);
-  assert.equal(count(rec.argvs[0], "--session"), 1);
-  assert.equal(count(rec.argvs[0], "--session-id"), 0);
+  assert.equal(count(rec.argvs[0], "--session-id"), 1);
+  assert.equal(count(rec.argvs[0], "--session"), 0);
   assert.equal(count(rec.argvs[0], "--continue"), 0);
   assert.equal(detectUnsafeSuffix(rec.argvs[0]).length, 0);
-  // the resumed id is the assigned id, under --session only
-  assert.equal(extractId(rec.argvs[0], "--session"), SESSION_ID);
-  assert.equal(extractId(rec.argvs[0], "--session-id"), undefined);
+  // the resumed id is the assigned id, under the same create-if-missing flag
+  assert.equal(extractId(rec.argvs[0], "--session-id"), SESSION_ID);
+  assert.equal(extractId(rec.argvs[0], "--session"), undefined);
+  assert.deepEqual(agent.resume.args, agent.resume.assignSessionIdArgs);
   // the separate plain input is recorded exactly once, after verification
   assert.deepEqual(rec.inputs, ["resume task"]);
   assert.equal(rec.inputs.length, 1);
@@ -580,21 +580,21 @@ t(() => {
   // Wrong id and wrong order, synthetic: the slot check catches a stale id,
   // a misplaced flag, a reversed pair, a stale --continue and a resume whose
   // persisted flags fail verification.
-  const stale = [...agent.args, ...DUMMY_FLAGS, "--session", "s-stale-000"];
+  const stale = [...agent.args, ...DUMMY_FLAGS, "--session-id", "s-stale-000"];
   const sStale = sessionSlot(stale, DUMMY_FLAGS.length);
   assert.equal(sStale.ok, true); // well-formed slot...
   assert.equal(sStale.value, "s-stale-000"); // ...but not the assigned id
   assert.notEqual(sStale.value, SESSION_ID);
-  assert.equal(extractId(stale, "--session"), "s-stale-000");
-  const early = [...agent.args, "--session", SESSION_ID, ...DUMMY_FLAGS];
+  assert.equal(extractId(stale, "--session-id"), "s-stale-000");
+  const early = [...agent.args, "--session-id", SESSION_ID, ...DUMMY_FLAGS];
   assert.equal(sessionSlot(early, DUMMY_FLAGS.length).ok, false);
   assert.equal(sessionSlot(early, DUMMY_FLAGS.length).index, agent.args.length);
-  const reversed = [...agent.args, ...DUMMY_FLAGS, SESSION_ID, "--session"];
+  const reversed = [...agent.args, ...DUMMY_FLAGS, SESSION_ID, "--session-id"];
   assert.equal(sessionSlot(reversed, DUMMY_FLAGS.length).ok, false);
   const missing = [...agent.args, ...DUMMY_FLAGS];
   assert.equal(sessionSlot(missing, DUMMY_FLAGS.length).ok, false);
   assert.equal(sessionSlot(missing, DUMMY_FLAGS.length).index, -1);
-  const staleCont = [...agent.args, ...DUMMY_FLAGS, "--continue", "--session", SESSION_ID];
+  const staleCont = [...agent.args, ...DUMMY_FLAGS, "--continue", "--session-id", SESSION_ID];
   assert.equal(count(staleCont, "--continue"), 1);
   assert.equal(sessionSlot(staleCont, DUMMY_FLAGS.length).ok, false);
   // a resume whose persisted flags fail verification records no delivery

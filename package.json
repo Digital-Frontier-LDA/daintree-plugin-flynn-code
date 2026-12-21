@@ -3,7 +3,7 @@
 	"name": "digitalfrontier-daintree-plugin-flynn",
 	"version": "0.2.0",
 	"engines": {
-		"node": ">=22.18"
+		"node": ">=22.19.0"
 	},
 	"scripts": {
 		"test": "node --test",

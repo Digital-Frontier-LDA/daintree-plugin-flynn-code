@@ -31,7 +31,9 @@ flynn --session SESSION_ID
 flynn --continue
 ```
 
-`--session` opens one exact session. `--continue` opens the latest session in the current directory, which may not be the one you mean. Use the same working directory as before. Do not combine either with `--session-id`, which Daintree uses to start a session under a new ID.
+`--session` opens one saved session and exits with an error if there is none with that ID. `--continue` opens the latest session in the current directory, which may not be the one you mean. Use the same working directory as before.
+
+Daintree uses `--session-id` both to launch a pane and to reopen it. That flag opens the current directory's session with that ID and creates an empty one if none was saved, so a reopened pane without its history means the session was not found. Do not combine `--session-id` with `--session` or `--continue`.
 
 ## Send and collect
 

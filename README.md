@@ -39,7 +39,7 @@ Flynn Code saves the key it uses. The plugin does not read or store it.
 | Launch | `flynn --tui-mode regular`, so Flynn Code runs in the normal terminal view |
 | Opening prompt | Passed after `--`. A one-shot run adds `--print` and exits after the reply |
 | Working state | The `Working` line Flynn Code draws in its input border |
-| Resume | Daintree assigns a session ID at launch and reopens that session with `--session`. `--continue` opens the latest session in the directory |
+| Resume | Daintree assigns a session ID at launch and reopens the pane with the same `--session-id`. Flynn Code opens that session, or starts an empty one under the same ID if nothing was saved. `--continue` opens the latest session in the directory |
 | Skill | `operating-flynn`, which tells other agents how to run Flynn Code |
 
 ## Known limits
@@ -55,4 +55,4 @@ The guard checks tool names and the first word of each shell command. It is not 
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Flynn Code is Digital Frontier's fork of [Pi](https://github.com/earendil-works/pi) by Earendil Inc., whose copyright notice is kept in the license.
+MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Digital Frontier. Flynn Code is Digital Frontier's fork of [Pi](https://github.com/earendil-works/pi) by Earendil Inc., whose copyright notice the license also keeps.

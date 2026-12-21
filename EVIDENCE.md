@@ -8,19 +8,26 @@ The private source pin is [Digital-Frontier-LDA/flynn-code at `c1d6419f7b1d29228
 
 The installed package on the Pro reports this version. Its `dist/bundle/cli.js` has SHA-256 `e79626f2dd6f94aa45d30f3fa63cd84319a6eefcd150b353cfaf274366926774`. This is a file digest. The npm value covers a different object, the distribution archive. Neither package metadata record exposes a build commit. No matching release tag or npm provenance attestation was found. Hold for independent distribution and source verification.
 
-The icon is the Flynn mark from OpenMix commit `000f695f126c93c2f5bd7365f021e7a23975351b`, "feat(openmix-6dlf): the Flynn logo in the dashboard (#1558)", file `dashboard/src/app/icon.svg` (SHA-256 `bf1ab7ffe75fbdc222cb9c5a0b97904bb8d0df16836350a3e16b010c4af4a58f`). The commit is on that repository's main branch. The repository is private. Both F strokes use the source path data unchanged. The dark tile was removed, the fill changed from `#F8F5EF` to `#0d0d0d`, and the strokes centered in a square view box, because Daintree draws an icon as a one-color silhouette. The result has SHA-256 `c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4`. The [MIT license](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/LICENSE) matches the pinned Git blob byte for byte, SHA-256 `4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7`. Retain the original attribution. No CLI binary ships in this plugin.
+The icon is the Flynn mark from OpenMix commit `000f695f126c93c2f5bd7365f021e7a23975351b`, "feat(openmix-6dlf): the Flynn logo in the dashboard (#1558)", file `dashboard/src/app/icon.svg` (SHA-256 `bf1ab7ffe75fbdc222cb9c5a0b97904bb8d0df16836350a3e16b010c4af4a58f`). The commit is on that repository's main branch. The repository is private. Both F strokes use the source path data unchanged. The dark tile was removed, the fill changed from `#F8F5EF` to `#0d0d0d`, and the strokes centered in a square view box, because Daintree draws an icon as a one-color silhouette. The result has SHA-256 `c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4`. The license is the [upstream MIT license](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/LICENSE), SHA-256 `4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7`, plus one line, `Copyright (c) 2026 Digital Frontier`, after Earendil's notice. `test/plugin.test.js` checks that nothing else differs. Retain the original attribution. No CLI binary ships in this plugin.
 
 The five packaged files of version 0.2.0:
 
 | File | SHA-256 |
 |---|---|
-| `plugin.json` | `7f7fca8742e69b25b018cc7f77c569656ae2c2be840d438dd29ceeb75353b9fc` |
-| `LICENSE` | `4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7` |
-| `README.md` | `2159f5b95739c2d0c9d824a3bef26bbd0aae8f39e5d0007d8c54762a0a867dd0` |
+| `plugin.json` | `8a0c82b464a862bd8dbb845cc768ea20ab8e2f802b5d81b26c2e25adcc5113a6` |
+| `LICENSE` | `8ce1e2bc6429e5aaace8b732b08a5afcd622c2fc1c350410ecad7a1b5ee80aac` |
+| `README.md` | `fc008591f162fea643ab2805b066e3bf648ff988961b8a0c3db3d68c6bbb6aa3` |
 | `icons/flynn.svg` | `c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4` |
-| `skills/operating-flynn.md` | `828e2aabe3ae4997e8803f7c98617347a082252a5c08ff45b99ef89fee6ce95e` |
+| `skills/operating-flynn.md` | `4d6e7ad02f2a5a521119394fc27b225fe2261b564126cb37625f0f089e07961a` |
 
-`node tools/bundle.mjs pack .` builds them into an archive with SHA-256 `6c9dc48b63e756b972ab3569b2e64dec1b4b4ad81702d0705042c00e7b6ba7dc`.
+Two packers build these files into an archive. The bytes differ, so the digests differ:
+
+| Packer | Used for | Archive SHA-256 |
+|---|---|---|
+| `tools/bundle.mjs` in this repository, uncompressed (STORE) zip | Reference build only | `a2683f5a05ddf502e315cad24f984b85253d681492afde4e252a1b13d2093812` |
+| The release factory's packer, `tools/dntr_pack.py` in the catalog repository, compressed (DEFLATE) zip | The released `.dntr` | None yet. The catalog `sha256` will come from this build |
+
+Never compare the released file or the catalog `sha256` with the reference digest.
 
 - [packages/coding-agent/package.json 2-12](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/package.json#L2-L12)
 - [packages/coding-agent/package.json 86](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/package.json#L86)
@@ -30,9 +37,9 @@ The five packaged files of version 0.2.0:
 
 ## Registration and session behavior
 
-At 2026-12-17 18:51:39 UTC, Daintree 0.54.0 accepted the 0.1.0 manifest in user scope with zero errors and zero warnings. SHA-256 `1a952bc23eebaa6ecfe2e43e0c8ff58525630530eca6fbcce58be2fca3f164a7`. Checked the plugin ID, engine floor, pinned schema, sole `agent:register` capability, executable, arguments, resume and prompt forms, local icon and skill, path types, ignore rules and fixture structure. No reload or installation took place. The 0.2.0 manifest changes only the version. SHA-256 `7f7fca8742e69b25b018cc7f77c569656ae2c2be840d438dd29ceeb75353b9fc`. It has zero violations against the Daintree 0.55.0 JSON schema. The Daintree SDK validator has not run on it.
+At 2026-12-17 18:51:39 UTC, Daintree 0.54.0 accepted the 0.1.0 manifest in user scope with zero errors and zero warnings. SHA-256 `1a952bc23eebaa6ecfe2e43e0c8ff58525630530eca6fbcce58be2fca3f164a7`. Checked the plugin ID, engine floor, pinned schema, sole `agent:register` capability, executable, arguments, resume and prompt forms, local icon and skill, path types, ignore rules and fixture structure. No reload or installation took place. The 0.2.0 manifest changes the version and `resume.args`. SHA-256 `8a0c82b464a862bd8dbb845cc768ea20ab8e2f802b5d81b26c2e25adcc5113a6`. Its `$schema` is pinned to Daintree commit `65dbea3a`, which is tagged v0.54.0. It has zero violations against that v0.54.0 schema and against the separate v0.55.0 schema. The Daintree SDK 0.2.0 validator accepted the earlier 0.2.0 manifest at `9e3fadb` (SHA-256 `7f7fca8742e69b25b018cc7f77c569656ae2c2be840d438dd29ceeb75353b9fc`) in the [P8 run](#p8-runs). It has not yet run on the current manifest, which differs only in `resume.args`.
 
-The base arguments select `--tui-mode regular`. Fresh launches may assign one `--session-id`. A caller must never add `--continue`, `--session` or `--resume` to that assignment. Exact resume uses `--session` and an existing ID. `--continue` selects the latest eligible session. Require saved, verified flags and a matching session on resume. Hold when the prior flags or profile cannot be established.
+The base arguments select `--tui-mode regular`. Fresh launches may assign one `--session-id`. A caller must never add `--continue`, `--session` or `--resume` to that assignment. Resume uses the same `--session-id` and the pane's assigned ID, as the [host documentation](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/docs/plugins/contribution-points.md?plain=1#L2408) recommends for a flag that opens or creates a session. The CLI opens the current directory's session with that ID. If there is none, it prints a warning and creates one, so a pane that never saved a session still reopens. `--session` would exit with status 1 for that pane. A resume that finds no session therefore starts empty instead of failing. `--continue` selects the latest eligible session. Require saved, verified flags and a matching session on resume. Hold when the prior flags or profile cannot be established.
 
 The interactive form uses `--` and one prompt argument. Print adds `--print` and exits after a reply. Even after `--`, a leading `@` is a file argument. Reject ambiguous input. The in-memory no-tools cases in `test/launch-flags.test.js` model fresh launch order and a resume with preserved flags. They cannot establish real shell quoting or active enforcement. Start a guarded worker without a message. Send separately with handback enabled only after validation.
 
@@ -44,6 +51,8 @@ The interactive form uses `--` and one prompt argument. Print adds `--print` and
 - [packages/coding-agent/src/cli/args.ts 233-236](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/src/cli/args.ts#L233-L236)
 - [packages/coding-agent/src/cli/args.ts 254-272](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/src/cli/args.ts#L254-L272)
 - [packages/coding-agent/src/main.ts 370-383](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/src/main.ts#L370-L383)
+- [packages/coding-agent/src/main.ts 446-467](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/src/main.ts#L446-L467)
+- [packages/coding-agent/src/main.ts 491-503](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/src/main.ts#L491-L503)
 
 - [shared/types/agentSettings.ts 1070-1099](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/shared/types/agentSettings.ts#L1070-L1099)
 - [shared/types/agentSettings.ts 1119-1155](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/shared/types/agentSettings.ts#L1119-L1155)
@@ -112,15 +121,43 @@ The [project runtime check](https://github.com/daintreehq/daintree/blob/65dbea3a
 
 The [option tests](test/option-scope.test.mjs) add 88 + 78 + 20 = 186 unique inert cases, plus a cardinality assertion, separate from the original 58 parity fixtures in [cases.tsv](guard/cases.tsv). The first 88 cover syntax options, leading assignments, altered arguments and segment boundaries. The next 78 distinguish bare and path-qualified wrappers, read commands, missing targets and nested wrappers. The added 20 cover direct readers, environment changes, versioned names and pipelines or sequences. A separate test checks both command substitution forms and a direct read. See [the guard rules](guard/README.md#syntax-checks).
 
+## P8 runs
+
+P8 is the offline Linux run of the full `node --test` suite on two clean copies of one commit.
+
+| Commit | Result |
+|---|---|
+| `9e3fadb3480104702f5a0b97cd8fa53369d5085d` | 411 of 411 passed in both copies, 0 skipped. Details below |
+| The current head, which adds the `P8_JQ` mechanism and the `resume.args` change | **Pending.** No P8 run yet |
+
+The run at `9e3fadb`, 2026-12-21:
+
+- Host `heavy-pool-h4i-2`, run `20261221T233654-Jonathans-MacBook-Pro-32562`, Node v22.23.4, no network.
+- Daintree SDK 0.2.0, built offline: `dist/index.js` SHA-256 `503bd94d1ff66eedf6617912a7de69913bafe0f3c6c135c40174a1cf3d58b096`, whole `dist` `0a8ded822202bf37bed61c928f8b5ed48a5ab6f64156bbcf8ed468cf0e018ceb`.
+- **Deviation:** the copies were not exactly the commit. One line of `test/hook-parity.test.mjs` was edited in each so that the hook could find that host's jq 1.8.2. The hook sets its own PATH, which does not include that jq. The committed `P8_JQ` mechanism now replaces that edit.
+
+To repeat it on Linux with Node 22.23.2 or newer in the 22 line, Bash and jq, run this in each of two clean clones of the commit:
+
+```sh
+export TMPDIR=<new private directory outside the clone, no symlinks in its path>
+export P8_HOOK=<absolute path of the hook, SHA-256 1da32ec5c893559aff1fd3f675bc6f20ec3684c24d5ac9a362a503c3e943e099>
+export P8_JQ=<absolute path of the jq executable>
+export P8_SDK_DIR=<absolute path of the read-only Daintree SDK 0.2.0 build>
+export P8_SDK_INDEX_SHA256=503bd94d1ff66eedf6617912a7de69913bafe0f3c6c135c40174a1cf3d58b096
+node --test
+```
+
+Without `P8_JQ` the test uses the first jq on PATH, and it fails if there is none. It checks the hook's digest first, then puts that jq's directory at the front of the hook's PATH line in memory. The hook file does not change. Hook parity is therefore a result for this hook with the jq named in the run record.
+
 ## Offline proof still required
 
-1. Use a reviewed Linux environment with Node 22.19 or newer, no network, an empty home, Bash and jq. Supply the canonical hook via `P8_HOOK` with SHA-256 `1da32ec5c893559aff1fd3f675bc6f20ec3684c24d5ac9a362a503c3e943e099`. The 58 synthetic rows cover 28 hook cases, 23 shared cases and 7 guard-specific cases. The guard adds direct curl and wget refusals.
+1. Use a reviewed Linux environment with Node 22.19 or newer, no network, an empty home, Bash and jq. Supply the canonical hook via `P8_HOOK` with SHA-256 `1da32ec5c893559aff1fd3f675bc6f20ec3684c24d5ac9a362a503c3e943e099` and jq via `P8_JQ`. The 58 synthetic rows cover 28 hook cases, 23 shared cases and 7 guard-specific cases. The guard adds direct curl and wget refusals.
 
 2. Supply `P8_SDK_DIR` and `P8_SDK_INDEX_SHA256` from an independently verified, read-only SDK 0.2.0 build of Daintree `65dbea3a71e9cf6dc4f312cea5387f400000689e`. Check the dependency tree and root lock digest `55216a84521f206189103ba66c663ce33d1932ae922211a209ee09fe8ee9d40e` externally. A locally computed entrypoint hash alone is insufficient. Verify user acceptance and project refusal.
 
-3. On the exact commit run `node --test` twice on independent clean exports. Report run IDs and counts. Require zero skips, failures and cancellations. In test/worker-guard.test.mjs check that M1 catches loss of the deny list, M2 loss of error refusal, M3 loss of tool allowlisting, M4 loss of wrapper handling and M6 loss of assignment refusal. Check each close refusal and every positive path. No execution result is claimed here.
+3. On the exact commit run `node --test` twice on independent clean exports. Report run IDs and counts. Require zero skips, failures and cancellations. In test/worker-guard.test.mjs check that M1 catches loss of the deny list, M2 loss of error refusal, M3 loss of tool allowlisting, M4 loss of wrapper handling and M6 loss of assignment refusal. Check each close refusal and every positive path. The current head has no such run yet. See [P8 runs](#p8-runs).
 
-4. Verify SDK package selection in dry-run mode. Compare two independent outputs of `node tools/bundle.mjs pack .` redirected into private scratch. Require the exact five members, matching bytes and SHA-256. Commit the verified SHA256SUMS at the eventual release revision and run `node tools/bundle.mjs verify . SHA256SUMS` on that revision.
+4. Verify SDK package selection in dry-run mode. Compare two independent outputs of the reference packer, `node tools/bundle.mjs pack .`, redirected into private scratch. Require the exact five members, matching bytes and SHA-256. Commit the verified SHA256SUMS at the eventual release revision and run `node tools/bundle.mjs verify . SHA256SUMS` on that revision. This checks the reference build only. The release factory checks the released `.dntr` against the merged files.
 
 ## Live and release gates still open
 

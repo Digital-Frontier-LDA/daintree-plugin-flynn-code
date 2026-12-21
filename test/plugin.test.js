@@ -16,17 +16,16 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
 const read = (p) => fs.readFileSync(p, "utf8");
-const sha256File = (p) => crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, p))).digest("hex");
+const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
 
-// SHA-256 of the identity files at the pinned immutable source commit
-// (LICENSE sits at the repo root in that extraction).
+// The pinned immutable source commit. Its root LICENSE has LICENSE_AT_SOURCE;
+// ours is that file plus one Digital Frontier copyright line.
 const PROVENANCE_COMMIT = "c1d6419f7b1d29228611e473b52e76efd1288310";
 // The icon is pinned to its own bytes: the F strokes of OpenMix 000f695f1
 // dashboard/src/app/icon.svg, without the tile (see EVIDENCE.md).
-const HASHES_AT_SOURCE = {
-  "icons/flynn.svg": "c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4",
-  "LICENSE": "4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7",
-};
+const ICON_SHA = "c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4";
+const LICENSE_AT_SOURCE = "4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7";
+const OUR_COPYRIGHT = "Copyright (c) 2026 Digital Frontier\n";
 
 const manifest = JSON.parse(read(path.join(ROOT, "plugin.json")));
 const agent = manifest.contributes.agents[0];
@@ -75,9 +74,10 @@ test("prompt: exact interactive and headless forms", () => {
   assert.equal(agent.initialPromptForm.headless.caveat, "exits-after-reply");
 });
 
-test("resume: session-id kind, exact resume, assignment and latest forms", () => {
+test("resume: session-id kind, create-if-missing resume, assignment and latest forms", () => {
   assert.equal(agent.resume.kind, "session-id");
-  assert.deepEqual(agent.resume.args, ["--session", "{sessionId}"]);
+  // Same flag as the assignment: --session exits 1 for a pane that never saved a session.
+  assert.deepEqual(agent.resume.args, ["--session-id", "{sessionId}"]);
   assert.deepEqual(agent.resume.assignSessionIdArgs, ["--session-id", "{sessionId}"]);
   assert.deepEqual(agent.resume.resumeLatestArgs, ["--continue"]);
 });
@@ -186,10 +186,14 @@ test("manifest: ungrounded fields and claims stay absent", () => {
   assert.ok(!/(inputLine|sessionIdPattern|quitCommand|bootCompletePatterns|promptPatterns|completionPatterns)/.test(read(path.join(ROOT, "plugin.json"))));
 });
 
-test("payload: icon matches its pinned bytes, LICENSE identical to source at " + PROVENANCE_COMMIT, () => {
+test("payload: icon matches its pinned bytes, LICENSE adds only our copyright line to source at " + PROVENANCE_COMMIT, () => {
   assert.equal(agent.iconId, "./icons/flynn.svg");
   assert.match(read(path.join(ROOT, agent.iconId)), /^<svg[\s>]/);
-  for (const [file, hash] of Object.entries(HASHES_AT_SOURCE)) assert.equal(sha256File(file), hash, file);
+  assert.equal(sha256(fs.readFileSync(path.join(ROOT, agent.iconId))), ICON_SHA, "icon");
+  const license = read(path.join(ROOT, "LICENSE"));
+  assert.equal(license.split(OUR_COPYRIGHT).length, 2, "one Digital Frontier copyright line");
+  assert.ok(license.includes("Copyright (c) 2026 Earendil Inc.\n" + OUR_COPYRIGHT), "Earendil's notice comes first");
+  assert.equal(sha256(license.replace(OUR_COPYRIGHT, "")), LICENSE_AT_SOURCE, "LICENSE");
   const skill = manifest.contributes.skills[0];
   assert.equal(skill.id, "operating-flynn");
   assert.equal(skill.path, "./skills/operating-flynn.md");
