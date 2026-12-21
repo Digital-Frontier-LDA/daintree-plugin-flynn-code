@@ -128,7 +128,7 @@ P8 is the offline Linux run of the full `node --test` suite on two clean copies 
 | Commit | Result |
 |---|---|
 | `9e3fadb3480104702f5a0b97cd8fa53369d5085d` | 411 of 411 passed in both copies, 0 skipped. Details below |
-| The current head, which adds the `P8_JQ` mechanism and the `resume.args` change | **Pending.** No P8 run yet |
+| `13d0cee`, which adds the `P8_JQ` mechanism and the `resume.args` change | **PASS.** heavy-pool-h4i-2, run `20261221T235327-Jonathans-MacBook-Pro-60841`, 2026-12-21T23:53Z: two clean copies, 411 of 411 each, 0 failed, 0 skipped, clones not edited (`P8_JQ=/opt/heavy-pool-tools/jq/jq`, jq 1.8.2); Node v22.23.4; SDK 0.2.0 index `503bd94d…b096`, dist `0a8ded82…8ceb`; hook `1da32ec5…e099` unchanged. The commit that adds this row changes only this file, which no test reads and the plugin archive does not contain. |
 
 The run at `9e3fadb`, 2026-12-21:
 
