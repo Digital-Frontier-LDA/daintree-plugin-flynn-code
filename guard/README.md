@@ -60,7 +60,7 @@ A command is cut into segments at newlines, `;`, `&`, `|` and parentheses. In ea
 
 - contains a quote, a backslash, a variable, a glob or a brace, such as `b''ash`, `p\ython3`, `"python3"` or `$SHELL`, even when the result would be harmless
 - contains `=`, as a leading assignment does
-- is an interpreter, a package or test runner, or a network fetch: `python`, `pip`, `pytest`, `uv`, `node`, `nodejs`, `npm`, `npx`, `php`, `ruby`, `perl`, `deno`, `bun`, `heavy`, `shellcheck`, `curl`, `wget` and the variants listed in `policy.mjs`
+- is an interpreter, a package or test runner, or a network fetch: `python`, `pip`, `pytest`, `uv`, `node`, `nodejs`, `npm`, `npx`, `php`, `ruby`, `perl`, `lua`, `tclsh`, `wish`, `awk`, `deno`, `bun`, `heavy`, `shellcheck`, `curl`, `wget` and the variants listed in `policy.mjs`
 - is `flynn`, with any subcommand or none, or another agent CLI, as described under [Agent CLIs](#agent-clis)
 - is a `*.py`, `*-tests.sh` or `*_test.sh` script
 - is a wrapper, as described below
@@ -71,7 +71,21 @@ Names are compared by the last part of the path and without regard to case, beca
 
 The same words are also refused when they start a segment inside quotes, so `grep "a;node" file` and `grep -E "claude|codex" file` are refused. Quotes, variables and separators in arguments are otherwise allowed.
 
-The policy refuses all recognized wrapper basenames by default, both bare and path-qualified. These include `time`, `coproc`, `env`, `command` and `eval`, and the environment modifiers `export`, `unset`, `set`, `declare`, `typeset`, `local` and `readonly`.
+The policy refuses all recognized wrapper basenames by default, both bare and path-qualified. The full list is `WRAPPERS` in `policy.mjs`. It covers:
+
+- shells: `bash`, `sh`, `zsh`, `dash`, `ksh`, `csh`, `tcsh`, `fish` and `busybox`
+- shell words that run a command: `time`, `coproc`, `exec`, `command`, `builtin`, `eval`, `source` and `.`
+- the environment modifiers `export`, `unset`, `set`, `declare`, `typeset`, `local` and `readonly`
+- builtins that change what a later word runs: `hash`, `alias`, `unalias`, `shopt` and `enable`. After `hash -p /usr/bin/python3 p`, the word `p` runs Python
+- programs that run the command, script or app they are given: `env`, `xargs`, `nohup`, `nice`, `timeout`, `sudo`, `su`, `stdbuf`, `setsid`, `script`, `watch`, `strace`, `parallel`, `expect`, `tmux`, `crontab`, `open`, `osascript`, `launchctl` and others like them
+
+Three decisions on common tools:
+
+- `awk`, `gawk`, `mawk` and `nawk` are refused in every form. An awk program can run commands with `system()`, a pipe or `getline`, and the policy does not read awk programs. Use `cut`, `grep`, `sed` or `sort`.
+- `sed` is allowed, because workers read files with `sed -n`. The sed that macOS ships cannot run commands. GNU sed can, with its `e` command, so on Linux an allowed `sed` can start a program. `gsed`, the Homebrew name for GNU sed, is refused.
+- `xargs` is refused in every form, even in front of a harmless command. Use `grep -r`, or pass the files as arguments.
+
+`type` and `which` are allowed: they only print what a name refers to.
 
 One form is allowed, and it must be the whole command: `bash` or `sh`, one syntax option (`-n`, `-nx` or `-xn`) and one static filename, which may include a path. It is matched on the raw command. With quotes, shell metacharacters, additional flags, a second file, another command before or after it, or another shell or wrapper, the exception does not apply and the `bash` or `sh` command word is refused.
 
@@ -89,8 +103,8 @@ Some of these are less obvious. Cursor installs one launcher as `cursor`, `code`
 
 `continue` is also a shell builtin, so a loop that uses it is refused. These names are allowed in arguments, as in `grep -rn flynn docs`.
 
-This is a list of names. An agent that is not on it, or one started through a renamed copy, a link or its script file, can still pass, and so can a key read from a file.
+The lists hold names. An agent that is not on it, or one started through a renamed copy, a link or its script file, can still pass, and so can a key read from a file.
 
 ### What can still pass
 
-Require independent confinement. The policy does not look at what an allowed command runs. Indirect calls such as `find -exec`, `make`, `trap` or a script run by its path, any interpreter not on the list, and script contents can all pass.
+Require independent confinement. The policy does not look at what an allowed command runs. Indirect calls such as `find -exec`, `make`, `trap`, GNU `sed` with `e` or a script run by its path, any interpreter or launcher not on the lists, and script contents can all pass.

@@ -79,6 +79,19 @@ const WRAPPERS = new Set([
   "time", "command", "builtin", "source", ".", "eval", "sudo", "nice", "timeout",
   "export", "unset", "set", "declare", "typeset", "local", "readonly",
   "coproc",
+  // These change what a later command word runs: hash -p FILE p, then p.
+  "hash", "alias", "unalias", "shopt", "enable",
+  // More shells.
+  "csh", "tcsh", "fish", "busybox",
+  // Programs that run the command, script or app they are given.
+  "stdbuf", "setsid", "ionice", "taskset", "chrt", "script", "watch",
+  "proxychains", "proxychains4", "strace", "ltrace", "dtruss", "gdb", "lldb",
+  "valgrind", "parallel", "flock", "unbuffer", "expect", "sshpass", "su", "doas",
+  "runuser", "chroot", "unshare", "nsenter", "firejail", "systemd-run",
+  "launchctl", "osascript", "open", "at", "batch", "crontab", "tmux", "screen",
+  "caffeinate", "arch", "xcrun",
+  // GNU tools under the names Homebrew gives them.
+  "genv", "gnice", "gnohup", "gstdbuf", "gtimeout", "gchroot",
 ]);
 // The syntax-check exemption (above): three literal tokens and nothing
 // else. The filename is one word of plain path characters, not starting
@@ -94,7 +107,13 @@ const BAD_EXACT = new Set([
   "heavy", "heavy-pool", "shellcheck", "unittest",
   "node", "nodejs", "npm", "npx", "php", "ruby", "perl", "deno", "bun",
   "curl", "wget",
+  "lua", "luajit", "tclsh", "wish",
+  // awk runs commands with system(), pipes and getline. GNU sed does with its
+  // e command; plain sed stays allowed (see guard/README.md).
+  "awk", "gawk", "mawk", "nawk", "gsed",
 ]);
+// Versioned names, such as perl5.34 and lua-5.5.
+const VERSIONED = /^(?:perl|ruby|lua|luajit|tclsh|wish|php)-?\d/;
 
 // Agent CLIs, by the names their packages install. "continue" is also a shell
 // builtin; it is refused too, so a loop in a worker command cannot use it.
@@ -116,6 +135,7 @@ const AGENT_CLIS = new Set([
 // base is in lower case.
 function badFirst(base) {
   if (BAD_EXACT.has(base)) return true;
+  if (VERSIONED.test(base)) return true;
   if (AGENT_CLIS.has(base)) return true;
   // harness2 and its harness2-* shims can load the Flynn key from the Keychain.
   if (base.startsWith("harness2")) return true;
