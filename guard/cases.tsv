@@ -1,0 +1,110 @@
+# expect	source	command  (source: hook = from no-interpreter-hook-selftest.sh 5e46d33a; both = hook and guard must agree; guard = guard-only addition, the hook allows it)
+# "\n" in a command stands for a newline.
+allow	hook	grep -n python3 infra/scripts/akash_lease.py
+allow	hook	rg pytest .github/workflows
+allow	hook	cat infra/scripts/akash-lease-tests.sh
+allow	hook	git diff origin/main..HEAD -- infra/scripts/akash_lease.py
+allow	hook	bash -n infra/scripts/akash-lease-tests.sh
+allow	hook	sed -n 1,20p infra/scripts/akash-lease-run.sh | grep -c heavy
+allow	hook	git log --oneline -5 && git status --porcelain
+allow	hook	grep -rn --exclude-dir=secrets "python3 -m unittest" infra/scripts
+allow	hook	wc -l infra/scripts/worker-tls-mint-tests.sh; ls infra/scripts
+allow	hook	echo heavy-pool and pytest are words here
+allow	hook	git show HEAD:infra/scripts/akash_lease.py | head -40
+allow	hook	sh -n deploy/heavy-pool/entrypoint.sh
+refuse	hook	python3 -c 1
+refuse	hook	bash infra/scripts/akash-lease-tests.sh > /tmp/out.txt 2>&1; echo EXIT=$?
+refuse	hook	./infra/scripts/akash-lease-tests.sh
+refuse	hook	cd infra && pytest -q
+refuse	hook	FOO=1 python -m unittest -q tests
+refuse	hook	git diff | python3 scripts/x.py
+refuse	hook	bash -c "python3 -m pytest"
+refuse	hook	env PYTHONPATH=. python3.12 x.py
+refuse	hook	heavy run -- pytest
+refuse	hook	heavy-pool status
+refuse	hook	echo $(python3 -c "print(1)")
+refuse	hook	xargs -n1 python3 < list
+refuse	hook	/opt/homebrew/bin/python3 -V
+refuse	hook	uv run pytest
+refuse	hook	shellcheck infra/scripts/akash-lease-run.sh
+refuse	hook	infra/scripts/worker-tls-plan.py --help
+allow	both	ls -la
+allow	both	git status --short
+allow	both	grep -rn "node --version" docs
+allow	both	cat node_modules/x/package.json
+allow	both	bash -n guard/parity.sh
+allow	both	echo pip and curl are words
+allow	both	sed -n 1,5p README.md\nwc -l README.md
+refuse	both	node --version
+refuse	both	pip install requests
+refuse	both	pip3 --version
+refuse	both	deno run x.ts
+refuse	both	bun x
+refuse	both	ruby -e 1
+refuse	both	perl -e 1
+refuse	both	sh -c "node -e 1"
+refuse	both	cd a && node b.js
+refuse	both	true; pip3 list
+refuse	both	nohup python3 x &
+refuse	both	timeout 5 node x
+refuse	both	sudo pip install x
+refuse	both	ls\nnode -v
+refuse	both	uvx ruff
+refuse	both	/usr/local/bin/node -v
+refuse	guard	curl https://example.com
+refuse	guard	curl -s -o /dev/null http://10.0.0.1:8080/x
+refuse	guard	command curl -s x
+refuse	guard	/usr/bin/curl x
+refuse	guard	echo hi | wget -qO- http://x
+refuse	guard	env A=1 wget http://x
+allow	guard	grep -n curl README.md
+refuse	guard	flynn auth print-api-key
+refuse	guard	flynn launch codex
+refuse	guard	flynn
+refuse	guard	/usr/local/bin/flynn auth print-api-key
+refuse	guard	cd a && flynn auth print-api-key
+refuse	guard	if true; then flynn launch codex; fi
+refuse	guard	codex exec hi
+refuse	guard	claude -p hi
+refuse	guard	/opt/homebrew/bin/claude -p hi
+refuse	guard	git status; codex exec hi
+allow	guard	grep -rn "flynn auth" docs
+allow	guard	cat codex/README.md
+allow	guard	echo claude and codex are words here
+refuse	guard	agy -p hi
+refuse	guard	antigravity hi
+refuse	guard	vibe -p hi
+refuse	guard	mistral-vibe hi
+refuse	guard	git status; interpreter -y
+refuse	guard	/usr/local/bin/cursor agent hi
+refuse	guard	ccr code
+allow	guard	grep -rn interpreter code/notes.md
+refuse	guard	harness2-factory hi
+refuse	guard	~/.local/shims/harness2 hi
+refuse	guard	git status; harness2-judge hi
+refuse	guard	agent37 hi
+allow	guard	ls harness2/docs
+refuse	guard	hash -p /opt/homebrew/bin/python3 p; p x
+refuse	guard	alias p=python3; p x
+refuse	guard	stdbuf -o0 python3 x
+refuse	guard	git status; setsid node x
+refuse	guard	/usr/bin/script -q out python3 x
+refuse	guard	open -a Terminal
+refuse	guard	awk -f x.awk notes.txt
+refuse	guard	perl5.34 x
+allow	guard	type -p python3
+allow	guard	sed -n 5p notes.txt
+allow	guard	grep -n open notes.txt
+refuse	guard	node20 x
+refuse	guard	nodejs20 x
+refuse	guard	bun1 x
+refuse	guard	deno2 x
+refuse	guard	node@20 x
+refuse	guard	python@3.12 x
+refuse	guard	pip@3.10 install x
+refuse	guard	perl@5.34 x
+refuse	guard	ruby@3.4 x
+refuse	guard	flynn-bridge hi
+refuse	guard	flynn-factory hi
+refuse	guard	flynn-cli auth print-api-key
+allow	guard	grep -n node@20 notes.txt

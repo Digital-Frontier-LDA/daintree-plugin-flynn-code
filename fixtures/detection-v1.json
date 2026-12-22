@@ -1,0 +1,47 @@
+{
+  "provenance": {
+    "repo": "Digital-Frontier-LDA/flynn-code",
+    "commit": "c1d6419f7b1d29228611e473b52e76efd1288310",
+    "note": "Positive lines are reconstructions of the rendered status border from the cited source at the pinned immutable commit. They are not live terminal captures, and nothing here claims a live run. Narrow spinner-only borders are deliberately negative: a lone frame carries no message and is ambiguous."
+  },
+  "positives": [
+    {
+      "line": "── ⠋ Working ────────────────────────────────────────",
+      "pattern": 0,
+      "why": "Default embedded status border: literal prefix of two U+2500 box-drawing dashes then a space, spinner frame plus space, default message \"Working\", then a space and the closing dash fill. The fit path requires at least one closing dash.",
+      "citations": [
+        "packages/coding-agent/src/modes/interactive/components/custom-editor.ts:59",
+        "packages/coding-agent/src/modes/interactive/components/custom-editor.ts:67-68",
+        "packages/tui/src/components/loader.ts:88",
+        "packages/tui/src/components/loader.ts:95",
+        "packages/coding-agent/src/modes/interactive/interactive-mode.ts:620"
+      ]
+    },
+    {
+      "line": "── ⠴ Working (ctrl+c to interrupt) ──────────────────────",
+      "pattern": 0,
+      "why": "Same border with the optional interrupt hint appended to the message. The hint text is runtime-resolved and not pinned; the pattern treats its content as opaque up to \")\".",
+      "citations": [
+        "packages/coding-agent/src/modes/interactive/interactive-mode.ts:2761",
+        "packages/coding-agent/src/modes/interactive/components/custom-editor.ts:67-68"
+      ]
+    }
+  ],
+  "negatives": [
+    { "line": "rewrite the draft notes in the README", "why": "ordinary draft text" },
+    { "line": "── draft ──", "why": "draft text sitting between border dashes, with no spinner" },
+    { "line": "⠋", "why": "bare spinner frame outside a border; ambiguous, must not count as busy" },
+    { "line": "⠹ Working", "why": "bare spinner plus message outside a border" },
+    { "line": "⠋ ⠙", "why": "two spinner frames, not a border status" },
+    { "line": "───⠼", "why": "narrow spinner border at width 4: prefixWidth is 3 and the trailing run is zero dashes (custom-editor.ts:73-77); a lone frame is ambiguous" },
+    { "line": "──⠼─", "why": "narrow spinner border with a trailing dash; a lone frame is ambiguous and must not count as busy" },
+    { "line": " 42%/200k (auto)", "why": "idle context usage/percent line from the footer" },
+    { "line": "↑1.2k ↓3.4k R5.0k W0.0k CH85.0% $0.012", "why": "idle usage and cost stats line from the footer" },
+    { "line": "── ⠴ Working ( to interrupt) ──────────────────────", "why": "the interrupt hint is present but its key is empty; the key must be a single nonempty token, so the anchored line does not match" },
+    { "line": "── ⠴ Working (please press something to interrupt) ──────────────────────", "why": "the key is a sentence with spaces, not a single token; the key is one run of non-parenthesis, non-whitespace characters" },
+    { "line": "── ⠴ Working (ctrl+(c) to interrupt) ──────────────────────", "why": "the key contains a nested left parenthesis; the key excludes parentheses entirely" },
+    { "line": "── ⠴ Working (ctrl\nc to interrupt) ──────────────────────", "why": "a row break (newline) inside the key splits it into two tokens; the key must be one unbroken non-whitespace token" },
+    { "line": "   ── ⠴ Working (ctrl+c to interrupt) ──────────────────────", "why": "the anchored border starts at the first column; multiple leading spaces push it right of the start, so the anchored line does not match" },
+    { "line": "Working (ctrl+c to interrupt)", "why": "the interrupt key appears without the border frames; the pattern is anchored to the two-dash prefix and the trailing dash fill" }
+  ]
+}
