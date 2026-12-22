@@ -15,7 +15,9 @@
 //      !, ...) and past leading redirections. That word must be plain text.
 //      A quote, a backslash, a variable, a glob or a brace in it is
 //      refused, because the shell would run something other than what is
-//      written. Text the reader cannot follow is refused, never guessed at.
+//      written. A ${...@P} in it is refused too: from bash 4.4 on, @P
+//      expands the value as a prompt string and runs command substitution.
+//      Text the reader cannot follow is refused, never guessed at.
 //
 // A command word is refused when it contains = (a leading environment
 // assignment changes the execution context), or is an interpreter, a
@@ -79,6 +81,9 @@ const WRAPPERS = new Set([
   "time", "command", "builtin", "source", ".", "eval", "sudo", "nice", "timeout",
   "export", "unset", "set", "declare", "typeset", "local", "readonly",
   "coproc",
+  // These builtins run the command or string they are given: trap CMD, and
+  // compgen, complete, mapfile and readarray each with their -C form.
+  "trap", "compgen", "complete", "mapfile", "readarray",
   // These change what a later command word runs: hash -p FILE p, then p.
   "hash", "alias", "unalias", "shopt", "enable",
   // More shells.
@@ -106,6 +111,10 @@ const BAD_EXACT = new Set([
   "python", "pytest", "py.test", "pip", "uv", "uvx",
   "heavy", "heavy-pool", "shellcheck", "unittest",
   "node", "nodejs", "npm", "npx", "php", "ruby", "perl", "deno", "bun",
+  // Runners of a package, script or REPL, the same way npx and uvx are
+  // handled: bunx, the dlx and exec forms of the managers, tsx and
+  // ipython the script or REPL form, and pypy3 a Python.
+  "bunx", "pnpm", "yarn", "pipx", "pipenv", "poetry", "tsx", "ipython", "pypy3",
   "curl", "wget",
   "lua", "luajit", "tclsh", "wish",
   // awk runs commands with system(), pipes and getline. GNU sed does with its
@@ -228,9 +237,12 @@ function commandWords(text) {
       return true;
     }
     // A plain ${...} only: no quote, nesting, parenthesis or newline inside,
-    // and not the command forms ${ cmd; } and ${|cmd; }.
+    // and not the command forms ${ cmd; } and ${|cmd; }. The ${...@P} form
+    // is refused too: from bash 4.4 on, it expands the value as a prompt
+    // string, which runs command substitution.
     const m = /^\$\{[A-Za-z0-9_#!@*?$-][^}"'\\\n{(]*\}/.exec(text.slice(i));
     if (m === null) return false;
+    if (m[0].includes("@P")) return false;
     word += m[0];
     i += m[0].length;
     return true;

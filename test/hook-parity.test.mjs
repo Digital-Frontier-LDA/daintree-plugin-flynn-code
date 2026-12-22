@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { judgeBash } from '../guard/policy.mjs';
 
 const HOOK_SHA = '1da32ec5c893559aff1fd3f675bc6f20ec3684c24d5ac9a362a503c3e943e099';
-const CASES_SHA = '76f515b14478d434a15c56c3def64f93dfe93679e64c34aef3926ee9065545e6';
+const CASES_SHA = 'ddbc49c9fb66e7a9931e35ca93002b37a235fb4092a51d6491e51ac7bcf1e4de';
 const CASES = fileURLToPath(new URL('../guard/cases.tsv', import.meta.url));
 const MAX = 128 * 1024;
 const BAD = () => new Error('cases: malformed row');
@@ -128,11 +128,11 @@ test('hook and guard agree on every row', () => {
   const casesText = loadPinned(CASES, CASES_SHA);
   assert.ok(casesText, 'cases digest mismatch');
   const rows = parseCases(casesText);
-  assert.equal(rows.length, 108, 'row count');
+  assert.equal(rows.length, 120, 'row count');
   assert.deepEqual(
     [rows.filter((r) => r.src === 'hook').length, rows.filter((r) => r.src === 'both').length,
      rows.filter((r) => r.src === 'guard').length],
-    [28, 23, 57], 'row split');
+    [28, 23, 69], 'row split');
   assert.equal(rows.filter((r) => r.cmd.includes('\n')).length, 2, 'newline decode');
   let allow = 0;
   let refuse = 0;

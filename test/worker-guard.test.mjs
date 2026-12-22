@@ -32,7 +32,7 @@ const ALL_REASONS = Object.values(REASONS);
 const casesBuffer = readFileSync(new URL("../guard/cases.tsv", import.meta.url));
 assert.equal(
   createHash("sha256").update(casesBuffer).digest("hex"),
-  "76f515b14478d434a15c56c3def64f93dfe93679e64c34aef3926ee9065545e6",
+  "ddbc49c9fb66e7a9931e35ca93002b37a235fb4092a51d6491e51ac7bcf1e4de",
   "cases.tsv digest changed: re-derive the expectations before trusting this suite"
 );
 
@@ -51,10 +51,10 @@ const rows = casesBuffer
     return { expect, source, command };
   });
 
-assert.equal(rows.length, 108, "cases.tsv row count changed");
+assert.equal(rows.length, 120, "cases.tsv row count changed");
 assert.equal(rows.filter((r) => r.source === "hook").length, 28);
 assert.equal(rows.filter((r) => r.source === "both").length, 23);
-assert.equal(rows.filter((r) => r.source === "guard").length, 57);
+assert.equal(rows.filter((r) => r.source === "guard").length, 69);
 
 // One test per row: the verdict of judgeBash must match the row, and a
 // refusal must carry exactly the one fixed reason.
@@ -391,6 +391,50 @@ refuses("versioned or name@version interpreter", [
   "pip@3.10 x", "perl@5.34 x", "ruby@3.4 x", "node-20 x", "python-3 x", "lua@5.4 x",
   "deno@2 x", "/usr/local/bin/node20 x", "ls; bun1 x", "Node@20 x",
 ]);
+// The ${...@P} form: from bash 4.4 on, @P expands the value as a prompt
+// string, running the command substitution in it. ${@P} is the same. The
+// reader must refuse the form, not just the bare $( it no longer sees.
+refuses("prompt-expansion operator @P in a parameter expansion", [
+  'echo "${y@P}"',
+  'echo "${@P}"',
+  'read -r y <<< \'\\044\\050python3 x\\051\'; echo "${y@P}"',
+  'printf %s "${x@P}\\n"',
+  'cat "${y@P}"',
+  'ls; echo "${y@P}"',
+  'if true; then echo "${y@P}"; fi',
+]);
+// trap runs the command or string it is given on its signals; compgen,
+// complete, mapfile and readarray each run their -C argument.
+refuses("builtins that run their argument", [
+  "trap 'python3 x' EXIT",
+  "trap python3 EXIT",
+  "trap 'python3 x' INT TERM",
+  "trap -- 'python3 x' EXIT",
+  "ls; trap 'python3 x' EXIT",
+  "if true; then trap 'python3 x' EXIT; fi",
+  "compgen -C 'python3 x'",
+  "complete -C 'python3 x'",
+  "compgen -C python3",
+  "mapfile -C 'python3 x' -c 1 a",
+  "mapfile -c 1 -C 'python3 x' a",
+  "readarray -C 'python3 x' -c 1 a",
+  "/opt/homebrew/bin/compgen -C 'python3 x'",
+  "ls; mapfile -C 'python3 x' -c 1 a",
+]);
+// Runners of a package, script or REPL, the same way npx and uvx are
+// refused: bunx; pnpm (dlx, exec); yarn (dlx); pipx (run); pipenv (run);
+// poetry (run); tsx; ipython; and pypy3, a Python.
+refuses("package runner", [
+  "bunx foo", "/usr/local/bin/bunx foo", "BUNX foo", "ls; bunx foo",
+  "pnpm dlx foo", "pnpm exec foo", "/opt/homebrew/bin/pnpm dlx foo", "ls; pnpm dlx foo",
+  "yarn dlx foo", "yarn run foo",
+  "pipx run foo", "pipx list",
+  "pipenv run pytest", "PIPENV run pytest",
+  "poetry run python3 x", "Poetry run python3 x",
+  "tsx x.ts", "TsX x.ts",
+  "ipython -c 'print(1)'",
+  "pypy3 -c 'print(1)'", "/usr/bin/pypy3 x.py",
+]);
 // Any name that starts with flynn- is refused: Flynn's own helpers can reach the key.
 // The last name does not exist; it stands for one added later.
 const FLYNN_PREFIX_NAMES = ["flynn-bridge", "flynn-factory", "flynn-cli", "flynn-later"];
@@ -428,6 +472,15 @@ allows("agent names that are not the command word", [
   "cat flynn-notes",
   "ls flynn-cli node20 bun1",
   "grep -rn python@3.12 docs",
+]);
+allows("runner names, builtin names and the @P text as arguments", [
+  "grep -n bunx docs",
+  "grep -rn pnpm docs",
+  "cat yarn.md",
+  "ls pnpm bunx tsx",
+  "grep -n 'y@P' docs",
+  "cat notes@p.txt",
+  "echo y@P",
 ]);
 
 allows("quotes, variables and separators in arguments", [

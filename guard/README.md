@@ -60,12 +60,12 @@ A command is cut into segments at newlines, `;`, `&`, `|` and parentheses. In ea
 
 - contains a quote, a backslash, a variable, a glob or a brace, such as `b''ash`, `p\ython3`, `"python3"` or `$SHELL`, even when the result would be harmless
 - contains `=`, as a leading assignment does
-- is an interpreter, a package or test runner, or a network fetch: `python`, `pip`, `pytest`, `uv`, `node`, `nodejs`, `npm`, `npx`, `php`, `ruby`, `perl`, `lua`, `tclsh`, `wish`, `awk`, `deno`, `bun`, `heavy`, `shellcheck`, `curl`, `wget` and the variants listed in `policy.mjs`, including versioned names such as `node20`, `perl5.34` and `lua-5.5` and the name@version form such as `node@20` and `python@3.12`
+- is an interpreter, a package or test runner, or a network fetch: `python`, `pip`, `pytest`, `uv`, `uvx`, `node`, `nodejs`, `npm`, `npx`, `php`, `ruby`, `perl`, `lua`, `tclsh`, `wish`, `awk`, `deno`, `bun`, `heavy`, `shellcheck`, `curl`, `wget` and the variants listed in `policy.mjs`, including versioned names such as `node20`, `perl5.34` and `lua-5.5` and the name@version form such as `node@20` and `python@3.12`. The package and script runners `bunx`, `pnpm`, `yarn`, `pipx`, `pipenv`, `poetry`, `tsx`, `ipython` and `pypy3` are refused too, the same way `npx` and `uvx` are: they install, fetch or run whatever the worker names.
 - is `flynn` or a name starting with `flynn-`, with any subcommand or none, or another agent CLI, as described under [Agent CLIs](#agent-clis)
 - is a `*.py`, `*-tests.sh` or `*_test.sh` script
 - is a wrapper, as described below
 
-It also refuses a command containing a backtick or a dollar sign followed by an opening parenthesis, including quoted or unfinished forms, and shell text it does not follow: an unclosed quote, a here-document, `((` arithmetic, an extended glob, a regex group, or a `${...}` with quotes, parentheses or nesting inside.
+It also refuses a command containing a backtick or a dollar sign followed by an opening parenthesis, including quoted or unfinished forms, a `${...@P}` form, and shell text it does not follow: an unclosed quote, a here-document, `((` arithmetic, an extended glob, a regex group, or a `${...}` with quotes, parentheses or nesting inside. The `@P` operator is refused because from bash 4.4 on it expands a parameter's value as a prompt string, running the command substitution in it, so `${x@P}` reaches a `python3` that the raw command no longer spells.
 
 Names are compared by the last part of the path and without regard to case, because macOS usually starts `flynn` for `FLYNN` too.
 
@@ -77,6 +77,7 @@ The policy refuses all recognized wrapper basenames by default, both bare and pa
 - shell words that run a command: `time`, `coproc`, `exec`, `command`, `builtin`, `eval`, `source` and `.`
 - the environment modifiers `export`, `unset`, `set`, `declare`, `typeset`, `local` and `readonly`
 - builtins that change what a later word runs: `hash`, `alias`, `unalias`, `shopt` and `enable`. After `hash -p /usr/bin/python3 p`, the word `p` runs Python
+- builtins that run the command or string they are given: `trap` in every form, and `compgen`, `complete`, `mapfile` and `readarray` in every form (their `-C` option takes a command to run). `trap 'python3 x' EXIT` is now refused; it used to be named under [What can still pass](#what-can-still-pass) as a disclosed limit
 - programs that run the command, script or app they are given: `env`, `xargs`, `nohup`, `nice`, `timeout`, `sudo`, `su`, `stdbuf`, `setsid`, `script`, `watch`, `strace`, `parallel`, `expect`, `tmux`, `crontab`, `open`, `osascript`, `launchctl` and others like them
 
 Three decisions on common tools:
@@ -107,4 +108,4 @@ The lists hold names. An agent that is not on it, or one started through a renam
 
 ### What can still pass
 
-Require independent confinement. The policy does not look at what an allowed command runs. Indirect calls such as `find -exec`, `make`, `trap`, GNU `sed` with `e` or a script run by its path, any interpreter or launcher not on the lists, and script contents can all pass.
+Require independent confinement. The policy does not look at what an allowed command runs. Indirect calls such as `find -exec`, `make`, GNU `sed` with `e` or a script run by its path, any interpreter or launcher not on the lists, and script contents can all pass.
