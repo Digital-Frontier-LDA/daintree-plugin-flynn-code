@@ -84,3 +84,14 @@ refuse	guard	~/.local/shims/harness2 hi
 refuse	guard	git status; harness2-judge hi
 refuse	guard	agent37 hi
 allow	guard	ls harness2/docs
+refuse	guard	hash -p /opt/homebrew/bin/python3 p; p x
+refuse	guard	alias p=python3; p x
+refuse	guard	stdbuf -o0 python3 x
+refuse	guard	git status; setsid node x
+refuse	guard	/usr/bin/script -q out python3 x
+refuse	guard	open -a Terminal
+refuse	guard	awk -f x.awk notes.txt
+refuse	guard	perl5.34 x
+allow	guard	type -p python3
+allow	guard	sed -n 5p notes.txt
+allow	guard	grep -n open notes.txt

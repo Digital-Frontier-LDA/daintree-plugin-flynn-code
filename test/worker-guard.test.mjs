@@ -32,7 +32,7 @@ const ALL_REASONS = Object.values(REASONS);
 const casesBuffer = readFileSync(new URL("../guard/cases.tsv", import.meta.url));
 assert.equal(
   createHash("sha256").update(casesBuffer).digest("hex"),
-  "a9089ea6e8ec2821111b2dd33a364d894a95d90214a4ea3d127eebf2a5959456",
+  "f3381de57b063ddec249f997eeeb447590aa3571c5a18af4adb58b198f3e4053",
   "cases.tsv digest changed: re-derive the expectations before trusting this suite"
 );
 
@@ -51,10 +51,10 @@ const rows = casesBuffer
     return { expect, source, command };
   });
 
-assert.equal(rows.length, 84, "cases.tsv row count changed");
+assert.equal(rows.length, 95, "cases.tsv row count changed");
 assert.equal(rows.filter((r) => r.source === "hook").length, 28);
 assert.equal(rows.filter((r) => r.source === "both").length, 23);
-assert.equal(rows.filter((r) => r.source === "guard").length, 33);
+assert.equal(rows.filter((r) => r.source === "guard").length, 44);
 
 // One test per row: the verdict of judgeBash must match the row, and a
 // refusal must carry exactly the one fixed reason.
@@ -349,6 +349,54 @@ refuses("command word in another case", [
   "BASH x.sh",
   "Python3 x",
 ]);
+// Builtins that change what a later command word runs, programs that run the
+// command they are given, and interpreters. exec, command, builtin, xargs,
+// nohup and the other older names are covered in option-scope.test.mjs.
+const LAUNCHER_NAMES = [
+  "hash", "alias", "unalias", "shopt", "enable",
+  "stdbuf", "setsid", "ionice", "taskset", "chrt", "script", "watch",
+  "proxychains", "proxychains4", "strace", "ltrace", "dtruss", "gdb", "lldb",
+  "valgrind", "parallel", "flock", "unbuffer", "expect", "sshpass", "su", "doas",
+  "runuser", "chroot", "unshare", "nsenter", "firejail", "systemd-run",
+  "launchctl", "osascript", "open", "at", "batch", "crontab", "tmux", "screen",
+  "busybox", "caffeinate", "arch", "xcrun", "csh", "tcsh", "fish",
+  "genv", "gnice", "gnohup", "gstdbuf", "gtimeout", "gchroot", "gsed",
+  "lua", "luajit", "tclsh", "wish", "awk", "gawk", "mawk", "nawk",
+];
+for (const name of LAUNCHER_NAMES) {
+  refuses("rebinds or launches", [`${name} x`, `/opt/x/bin/${name} x`, `ls; ${name} x`]);
+}
+refuses("rebinds or launches, in use", [
+  "hash -p /opt/homebrew/bin/python3 p\np x",
+  "shopt -s expand_aliases\nalias p=python3\np x",
+  "enable -f ./x.so x",
+  "stdbuf python3 x",
+  "taskset 0 python3 x",
+  "watch -n1 python3 x",
+  "strace -f python3 x",
+  "if true; then setsid python3 x; fi",
+  "Open -a Terminal",
+  "awk '{ print $1 }' notes.txt",
+  "awk '{ \"date\" | getline d }' notes.txt",
+  "ls | awk -f x.awk",
+]);
+refuses("versioned interpreter", [
+  "perl5.34 x", "perl5.42.2 x", "ruby3.4 x", "lua5.5 x", "lua-5.5 x", "tclsh8.5 x",
+  "wish8.5 x", "php8.4 x", "/usr/bin/perl5.34 x",
+]);
+allows("lookups, text tools and launcher names as arguments", [
+  "type python3",
+  "type -p python3",
+  "which python3",
+  "sed -n 1,5p notes.txt",
+  "sed 's/open/closed/' notes.txt",
+  "cut -d: -f1 notes.txt",
+  "sort notes.txt | uniq -c",
+  "grep -rn open docs",
+  "ls script screen",
+  "cat at/batch.txt",
+]);
+
 allows("agent names that are not the command word", [
   "grep -rn flynn docs",
   "cat .claude/notes.md",
