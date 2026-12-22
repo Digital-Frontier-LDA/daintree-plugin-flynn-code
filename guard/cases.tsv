@@ -71,3 +71,11 @@ refuse	guard	git status; codex exec hi
 allow	guard	grep -rn "flynn auth" docs
 allow	guard	cat codex/README.md
 allow	guard	echo claude and codex are words here
+refuse	guard	agy -p hi
+refuse	guard	antigravity hi
+refuse	guard	vibe -p hi
+refuse	guard	mistral-vibe hi
+refuse	guard	git status; interpreter -y
+refuse	guard	/usr/local/bin/cursor agent hi
+refuse	guard	ccr code
+allow	guard	grep -rn interpreter code/notes.md

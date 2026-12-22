@@ -32,7 +32,7 @@ const ALL_REASONS = Object.values(REASONS);
 const casesBuffer = readFileSync(new URL("../guard/cases.tsv", import.meta.url));
 assert.equal(
   createHash("sha256").update(casesBuffer).digest("hex"),
-  "e7e37b8e3a494a00bc1a6275ec8a464024266dde492e6f8948769b23a4dcea40",
+  "337acf68fe81d3f778b7e21d69886c8a75f20c3312f190c6f21509bd44a99684",
   "cases.tsv digest changed: re-derive the expectations before trusting this suite"
 );
 
@@ -51,10 +51,10 @@ const rows = casesBuffer
     return { expect, source, command };
   });
 
-assert.equal(rows.length, 71, "cases.tsv row count changed");
+assert.equal(rows.length, 79, "cases.tsv row count changed");
 assert.equal(rows.filter((r) => r.source === "hook").length, 28);
 assert.equal(rows.filter((r) => r.source === "both").length, 23);
-assert.equal(rows.filter((r) => r.source === "guard").length, 20);
+assert.equal(rows.filter((r) => r.source === "guard").length, 28);
 
 // One test per row: the verdict of judgeBash must match the row, and a
 // refusal must carry exactly the one fixed reason.
@@ -304,6 +304,9 @@ const AGENT_NAMES = [
   "cursor-agent", "goose", "amp", "crush", "qwen", "kimi", "kiro-cli", "copilot", "grok",
   // other installed names of the same CLIs
   "opencode-v1", "opencode-v2", "hermes-agent", "hermes-acp", "kimi-cli", "kimi-legacy",
+  "agy", "antigravity", "vibe", "vibe-acp", "vibe-app-server", "mistral-vibe",
+  "interpreter", "interpreter-classic", "i", "wtf", "cursor", "code", "grok-build",
+  "agent-host", "mcode-tools", "ccr",
 ];
 for (const name of AGENT_NAMES) {
   refuses("agent CLI", [
@@ -342,6 +345,7 @@ allows("agent names that are not the command word", [
   "grep -rn flynn docs",
   "cat .claude/notes.md",
   "ls codex pi goose",
+  "ls code i vibe",
   "git log --oneline --grep=claude",
   "find . -name 'flynn*'",
   "./flynn-notes",
