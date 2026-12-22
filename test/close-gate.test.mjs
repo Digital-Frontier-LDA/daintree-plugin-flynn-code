@@ -241,6 +241,77 @@ test("accessors and non-own/non-enumerable properties are rejected", async (t) =
   });
 });
 
+test("array containers are checked before any element is read", async (t) => {
+  const ARRAYS = [["launched", "launched-missing"], ["ownedIds", "owned-list-invalid"], ["reads", "needs-two-reads"]];
+  for (const [key, reason] of ARRAYS) {
+    await t.test(`${key}: an accessor element is refused and never invoked`, () => {
+      const f = facts();
+      const value = f[key][0];
+      let calls = 0;
+      Object.defineProperty(f[key], 0, { get: () => { calls++; return value; }, enumerable: true });
+      assert.deepEqual(closeGate(f), { close: false, reason });
+      assert.equal(calls, 0, "the getter must never run");
+    });
+    await t.test(`${key}: an own iterator is refused and never invoked`, () => {
+      const f = facts();
+      const items = [...f[key]];
+      let calls = 0;
+      f[key][Symbol.iterator] = () => { calls++; return items.values(); };
+      assert.deepEqual(closeGate(f), { close: false, reason });
+      assert.equal(calls, 0, "the iterator must never run");
+    });
+    await t.test(`${key}: a subclass, a hole and an extra key are refused`, () => {
+      class Rows extends Array {}
+      const f = facts();
+      assert.deepEqual(closeGate(facts({ [key]: Rows.from(f[key]) })), { close: false, reason });
+      const holed = facts();
+      delete holed[key][0];
+      assert.deepEqual(closeGate(holed), { close: false, reason });
+      const extra = facts();
+      extra[key].note = "x";
+      assert.deepEqual(closeGate(extra), { close: false, reason });
+    });
+  }
+});
+
+test("inherited values never stand in for evidence fields", async (t) => {
+  // Plant a value on Object.prototype only while the gate runs.
+  const withInherited = (key, value, run) => {
+    Object.defineProperty(Object.prototype, key, { value, configurable: true, writable: true, enumerable: false });
+    try { return run(); } finally { delete Object.prototype[key]; }
+  };
+  const RECORDS = [
+    ["facts", (f) => f, ["terminalId", "now", "launched", "status", "ownedIds", "closeOwnedAvailable", "priorRefusal", "pending", "reads"]],
+    ["launched[0]", (f) => f.launched[0], Object.keys(BASE.launched[0])],
+    ["status", (f) => f.status, Object.keys(BASE.status)],
+    ["lastHandback", (f) => f.status.lastHandback, Object.keys(BASE.status.lastHandback)],
+    ["pending", (f) => f.pending, Object.keys(BASE.pending)],
+    ["reads[0]", (f) => f.reads[0], Object.keys(BASE.reads[0])],
+  ];
+  for (const [name, pick, keys] of RECORDS) {
+    for (const key of keys) {
+      await t.test(`${name}.${key} must be an own property`, () => {
+        const f = facts();
+        const record = pick(f);
+        const value = record[key];
+        delete record[key];
+        assert.equal(withInherited(key, value, () => closeGate(f)).close, false);
+      });
+    }
+  }
+  await t.test("optional fields ignore inherited values", () => {
+    assert.deepEqual(withInherited("queuedToken", "tok-other", () => closeGate(facts())), ELIGIBLE);
+    assert.deepEqual(withInherited("independentCompletion", true, () => closeGate(facts())), ELIGIBLE);
+  });
+  await t.test("an inherited descriptor field does not hide an accessor", () => {
+    const f = facts();
+    let calls = 0;
+    Object.defineProperty(f, "now", { get: () => { calls++; return BASE.now; }, enumerable: true });
+    assert.deepEqual(withInherited("value", 1, () => closeGate(f)), { close: false, reason: "invalid-facts" });
+    assert.equal(calls, 0);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Invariants: determinism and first-refusal.
 // ---------------------------------------------------------------------------

@@ -72,9 +72,33 @@ function isEvidence(v) {
   if (proto !== Object.prototype && proto !== null) return false;
   for (const key of Reflect.ownKeys(v)) {
     const d = Object.getOwnPropertyDescriptor(v, key);
-    if (typeof key !== "string" || !d || !("value" in d) || !d.enumerable) return false;
+    if (typeof key !== "string" || !d || !Object.hasOwn(d, "value") || !d.enumerable) return false;
   }
   return true;
+}
+
+// A plain, dense array whose own keys are exactly its indices and length, all
+// data properties. Checked before any element is read, so an accessor element
+// or an own iterator is refused without being invoked. Callers then read by
+// index, which never consults an iterator.
+function isEvidenceArray(v) {
+  if (!Array.isArray(v) || Object.getPrototypeOf(v) !== Array.prototype) return false;
+  if (Reflect.ownKeys(v).length !== v.length + 1) return false;
+  for (let i = 0; i < v.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(v, i);
+    if (!d || !Object.hasOwn(d, "value") || !d.enumerable) return false;
+  }
+  return true;
+}
+
+// The own fields of a checked record, on a null prototype: a missing field
+// reads as undefined, never as a value inherited from Object.prototype.
+function ownFields(o, allowed) {
+  const out = Object.create(null);
+  for (const k of allowed) {
+    if (Object.hasOwn(o, k)) out[k] = o[k];
+  }
+  return out;
 }
 
 function hasUnknown(o, allowed) {
@@ -94,19 +118,21 @@ function isSafeInt(v) {
   return Number.isSafeInteger(v) && v >= 0;
 }
 
-function evaluate(f) {
-  if (!isEvidence(f)) return refuse("invalid-facts");
-  if (hasUnknown(f, TOP)) return refuse("unknown-field");
+function evaluate(facts) {
+  if (!isEvidence(facts)) return refuse("invalid-facts");
+  if (hasUnknown(facts, TOP)) return refuse("unknown-field");
+  const f = ownFields(facts, TOP);
   if (!isClean(f.terminalId)) return refuse("terminal-id-invalid");
   const id = f.terminalId;
   if (!isSafeInt(f.now)) return refuse("now-invalid");
 
   // Own launch: exactly one record for this pane.
-  if (!Array.isArray(f.launched)) return refuse("launched-missing");
+  if (!isEvidenceArray(f.launched)) return refuse("launched-missing");
   let mine = null;
-  for (const row of f.launched) {
-    if (!isEvidence(row)) return refuse("launched-row-invalid");
-    if (hasUnknown(row, LAUNCH)) return refuse("launched-unknown-field");
+  for (let i = 0; i < f.launched.length; i++) {
+    if (!isEvidence(f.launched[i])) return refuse("launched-row-invalid");
+    if (hasUnknown(f.launched[i], LAUNCH)) return refuse("launched-unknown-field");
+    const row = ownFields(f.launched[i], LAUNCH);
     if (!isClean(row.terminalId) || !isSafeInt(row.agentIncarnation) || !isSafeInt(row.spawnedAt)) {
       return refuse("launched-row-invalid");
     }
@@ -121,17 +147,17 @@ function evaluate(f) {
   // is checked BEFORE the status spawnedAt binding, so an invalid or missing
   // savedAt surfaces as handback-time-invalid in isolation (regression: the
   // "handback savedAt missing" row must not be shadowed by a spawnedAt reason).
-  const s = f.status;
-  if (!isEvidence(s)) return refuse("status-missing");
-  if (hasUnknown(s, STATUS)) return refuse("status-unknown-field");
+  if (!isEvidence(f.status)) return refuse("status-missing");
+  if (hasUnknown(f.status, STATUS)) return refuse("status-unknown-field");
+  const s = ownFields(f.status, STATUS);
   if (s.terminalId !== id) return refuse("status-id-mismatch");
   if (!isSafeInt(s.agentIncarnation)) return refuse("incarnation-invalid");
   if (s.agentIncarnation !== mine.agentIncarnation) return refuse("incarnation-mismatch");
 
   // Saved done handback answering the latest assignment.
-  const h = s.lastHandback;
-  if (!isEvidence(h)) return refuse("no-handback");
-  if (hasUnknown(h, HANDBACK)) return refuse("handback-unknown-field");
+  if (!isEvidence(s.lastHandback)) return refuse("no-handback");
+  if (hasUnknown(s.lastHandback, HANDBACK)) return refuse("handback-unknown-field");
+  const h = ownFields(s.lastHandback, HANDBACK);
   if (h.report !== "done") return refuse("handback-not-done");
   if (h.complete !== true) return refuse("handback-incomplete");
   if (h.truncated !== false) return refuse("handback-truncated");
@@ -148,9 +174,10 @@ function evaluate(f) {
   if (h.savedAt < s.spawnedAt) return refuse("handback-before-launch");
 
   // Positive owned inventory, ownership-enforcing route, no prior refusal.
-  if (!Array.isArray(f.ownedIds)) return refuse("owned-list-invalid");
+  if (!isEvidenceArray(f.ownedIds)) return refuse("owned-list-invalid");
   const owned = new Set();
-  for (const x of f.ownedIds) {
+  for (let i = 0; i < f.ownedIds.length; i++) {
+    const x = f.ownedIds[i];
     if (!isClean(x)) return refuse("owned-list-invalid");
     if (owned.has(x)) return refuse("owned-duplicate");
     owned.add(x);
@@ -168,9 +195,9 @@ function evaluate(f) {
   if (h.submissionToken !== sent && h.submissionToken !== queued) return refuse("handback-not-latest");
 
   // Nothing outstanding: every flag present and explicitly false.
-  const p = f.pending;
-  if (!isEvidence(p)) return refuse("pending-missing");
-  if (hasUnknown(p, PENDING)) return refuse("pending-unknown");
+  if (!isEvidence(f.pending)) return refuse("pending-missing");
+  if (hasUnknown(f.pending, PENDING)) return refuse("pending-unknown");
+  const p = ownFields(f.pending, PENDING);
   for (const k of PENDING) {
     if (p[k] !== false) return refuse("pending:" + k);
   }
@@ -190,11 +217,12 @@ function evaluate(f) {
 
   // Two fresh, same-pane, unchanged post-handback reads.
   const r = f.reads;
-  if (!Array.isArray(r) || r.length !== 2) return refuse("needs-two-reads");
+  if (!isEvidenceArray(r) || r.length !== 2) return refuse("needs-two-reads");
   const rows = [];
-  for (const x of r) {
-    if (!isEvidence(x)) return refuse("read-row-invalid");
-    if (hasUnknown(x, READ)) return refuse("read-unknown-field");
+  for (let i = 0; i < r.length; i++) {
+    if (!isEvidence(r[i])) return refuse("read-row-invalid");
+    if (hasUnknown(r[i], READ)) return refuse("read-unknown-field");
+    const x = ownFields(r[i], READ);
     if (x.terminalId !== id || x.agentIncarnation !== s.agentIncarnation || x.spawnedAt !== s.spawnedAt) {
       return refuse("read-binding-mismatch");
     }
