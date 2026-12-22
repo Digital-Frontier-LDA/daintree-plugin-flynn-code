@@ -97,6 +97,8 @@ const BAD_EXACT = new Set([
 
 // Agent CLIs, by the names their packages install. "continue" is also a shell
 // builtin; it is refused too, so a loop in a worker command cannot use it.
+// Cursor installs one launcher as cursor, code and grok-build. i and wtf are
+// Open Interpreter, agent-host is the file behind grok, and ccr starts claude.
 const AGENT_CLIS = new Set([
   "flynn", "claude", "codex", "opencode", "opencode-v1", "opencode-v2",
   "cline", "kilo", "kilocode", "cn", "continue", "droid",
@@ -104,7 +106,9 @@ const AGENT_CLIS = new Set([
   "mastracode", "mcode", "minimax", "mimo", "qodercli", "qoder", "auggie",
   "acli", "rovodev", "gemini", "aider", "cursor-agent", "goose", "amp",
   "crush", "qwen", "kimi", "kimi-cli", "kimi-legacy", "kiro-cli", "copilot",
-  "grok",
+  "grok", "agent-host", "agy", "antigravity", "vibe", "vibe-acp",
+  "vibe-app-server", "mistral-vibe", "interpreter", "interpreter-classic",
+  "i", "wtf", "cursor", "code", "grok-build", "mcode-tools", "ccr",
 ]);
 
 // base is in lower case.

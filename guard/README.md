@@ -81,7 +81,9 @@ Call `cat`, `grep`, `head`, `ls`, `rg` and `wc` directly without a wrapper.
 
 A worker must not start `flynn` or any other agent. `flynn auth print-api-key` prints the user's Flynn API key, and an agent started by `flynn launch`, `codex exec` or `claude -p` runs without this guard. The policy does not judge subcommands, so `flynn --version` is refused as well. The refused names are:
 
-`flynn`, `claude`, `codex`, `opencode`, `opencode-v1`, `opencode-v2`, `cline`, `kilo`, `kilocode`, `cn`, `continue`, `droid`, `hermes`, `hermes-agent`, `hermes-acp`, `pi`, `omp`, `openclaw`, `letta`, `mastracode`, `mcode`, `minimax`, `mimo`, `qodercli`, `qoder`, `auggie`, `acli`, `rovodev`, `gemini`, `aider`, `cursor-agent`, `goose`, `amp`, `crush`, `qwen`, `kimi`, `kimi-cli`, `kimi-legacy`, `kiro-cli`, `copilot` and `grok`.
+`flynn`, `claude`, `codex`, `opencode`, `opencode-v1`, `opencode-v2`, `cline`, `kilo`, `kilocode`, `cn`, `continue`, `droid`, `hermes`, `hermes-agent`, `hermes-acp`, `pi`, `omp`, `openclaw`, `letta`, `mastracode`, `mcode`, `minimax`, `mimo`, `qodercli`, `qoder`, `auggie`, `acli`, `rovodev`, `gemini`, `aider`, `cursor-agent`, `goose`, `amp`, `crush`, `qwen`, `kimi`, `kimi-cli`, `kimi-legacy`, `kiro-cli`, `copilot`, `grok`, `agent-host`, `agy`, `antigravity`, `vibe`, `vibe-acp`, `vibe-app-server`, `mistral-vibe`, `interpreter`, `interpreter-classic`, `i`, `wtf`, `cursor`, `code`, `grok-build`, `mcode-tools` and `ccr`.
+
+Some of these are less obvious. Cursor installs one launcher as `cursor`, `code` and `grok-build`, so VS Code's `code` is refused too. `i` and `wtf` belong to Open Interpreter, `agent-host` is the file behind `grok`, and `ccr` starts Claude Code.
 
 `continue` is also a shell builtin, so a loop that uses it is refused. These names are allowed in arguments, as in `grep -rn flynn docs`.
 
