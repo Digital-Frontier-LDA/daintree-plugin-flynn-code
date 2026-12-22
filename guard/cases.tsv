@@ -108,3 +108,15 @@ refuse	guard	flynn-bridge hi
 refuse	guard	flynn-factory hi
 refuse	guard	flynn-cli auth print-api-key
 allow	guard	grep -n node@20 notes.txt
+refuse	guard	echo "${y@P}"
+refuse	guard	echo "${@P}"
+refuse	guard	compgen -C 'python3 x'
+refuse	guard	complete -C 'python3 x'
+refuse	guard	mapfile -C 'python3 x' -c 1 a
+refuse	guard	readarray -C 'python3 x' -c 1 a
+refuse	guard	trap 'python3 x' EXIT
+refuse	guard	bunx foo
+refuse	guard	pnpm dlx foo
+refuse	guard	pipx run foo
+refuse	guard	tsx x.ts
+refuse	guard	pypy3 -c 'print(1)'
