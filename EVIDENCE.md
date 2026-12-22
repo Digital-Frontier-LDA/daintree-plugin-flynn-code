@@ -90,7 +90,7 @@ The CLI collects extension load and flag errors before session creation. The blo
 | External file | SHA-256 |
 |---|---|
 | `guard/flynn-worker-guard.ts` | `980f9babb83b86f94587cd8e8cbcbfce68ec4588c912a61abdb2b67e13959dfc` |
-| `guard/policy.mjs` | `a8010e1252b324ded8db67c478cc86b8448a57f824f0e6b192ca370f03363cd6` |
+| `guard/policy.mjs` | `e825af4410afdfc8ccce61f295596874b2b912159f677e24d67819f7d8f08b79` |
 
 Keep the pair together, outside the five-file archive, and verify both as regular files at mode 0444. The built-in Flynn provider uses `https://api.flynn.digitalfrontier.so/v1`. It prefers a stored credential over runtime resolution. Require a fresh private home and `FLYNN_CODING_AGENT_DIR` with no existing login. Allow only an approved origin- and model-scoped host helper. Restrict the active model to `flynn/qwen3.8-27b-thinking` at high with no fallback or secondary model. Verify the effective request, model, tools and missing-key behavior.
 
@@ -119,7 +119,7 @@ The [project runtime check](https://github.com/daintreehq/daintree/blob/65dbea3a
 
 [test/plugin.test.js](test/plugin.test.js) compares the declared primary patterns in order with fixed regular expression literals using the `im` flags. An altered declaration must fail the comparison. The detection fixtures use the reviewed literals directly.
 
-The [option tests](test/option-scope.test.mjs) add 88 + 78 + 20 = 186 unique inert cases, plus a cardinality assertion, separate from the 71 fixtures in [cases.tsv](guard/cases.tsv). The first 88 cover syntax options, leading assignments, altered arguments and segment boundaries. The next 78 distinguish bare and path-qualified wrappers, read commands, missing targets and nested wrappers. The added 20 cover direct readers, environment changes, versioned names and pipelines or sequences. A separate test checks both command substitution forms and a direct read. One more test refuses 24 quoted, decorated or compound forms of the syntax check, such as `bash ' -n demo.sh'`, which runs a script. See [the guard rules](guard/README.md#syntax-checks).
+The [option tests](test/option-scope.test.mjs) add 88 + 78 + 20 = 186 unique inert cases, plus a cardinality assertion, separate from the 79 fixtures in [cases.tsv](guard/cases.tsv). The first 88 cover syntax options, leading assignments, altered arguments and segment boundaries. The next 78 distinguish bare and path-qualified wrappers, read commands, missing targets and nested wrappers. The added 20 cover direct readers, environment changes, versioned names and pipelines or sequences. A separate test checks both command substitution forms and a direct read. One more test refuses 24 quoted, decorated or compound forms of the syntax check, such as `bash ' -n demo.sh'`, which runs a script. See [the guard rules](guard/README.md#syntax-checks).
 
 ## P8 runs
 
@@ -131,7 +131,7 @@ P8 is the offline Linux run of the full `node --test` suite on two clean copies 
 | `13d0cee`, which adds the `P8_JQ` mechanism and the `resume.args` change | **PASS.** heavy-pool-h4i-2, run `20261221T235327-Jonathans-MacBook-Pro-60841`, 2026-12-21T23:53Z: two clean copies, 411 of 411 each, 0 failed, 0 skipped, clones not edited (`P8_JQ=/opt/heavy-pool-tools/jq/jq`, jq 1.8.2); Node v22.23.4; SDK 0.2.0 index `503bd94d…b096`, dist `0a8ded82…8ceb`; hook `1da32ec5…e099` unchanged. The commit that adds this row changes only this file, which no test reads and the plugin archive does not contain. |
 | `ef8d136e1f4d16804bda20694d8d69f0554cca32`, the CodeRabbit fixes in the guard, close gate, version check, `.dntrignore` and README, plus the commit on top of it that adds this row | **PASS** at `aecaf17b401f75f3912a825358606ebdd5ce01aa`, that commit on top. heavy-pool-h4i-2, run `20261222T060737-Jonathans-MacBook-Pro-55027`, 2026-12-22T06:08Z: two clean copies, 466 of 466 each, 0 failed, 0 skipped, clones not edited; Node v22.23.4; same SDK, hook and jq as the row above |
 | `6c2b4e7f04703acfba16d9688833b153da686803`, the guard's command-word fix, its tests and both READMEs, plus the commit on top of it that adds this row | **PASS** at `9c291c03f9bb4835b58362c18403d0a1a6b61a34`, that commit on top. heavy-pool-h4i-2, run `20261222T071328-Jonathans-MacBook-Pro-83509`, 2026-12-22T07:13Z: two clean copies, 615 of 615 each, 0 failed, 0 skipped, clones not edited; Node v22.23.4; same SDK, hook and jq as the row above |
-| `570cf4a0706c32454ca2c2487976d5c81f293e6a`, which refuses `flynn` and every other listed agent CLI, its tests and both READMEs, plus the commit on top of it that adds this row | **Not run. P8 must run at the new head**, because the guard, tests, cases and packaged README changed. The PASS at `9c291c0` does not cover it. The suite should have 819 tests: the 615 before, 13 new case rows, 190 new command strings and mutation M7. That is a count, not a run: this suite has not been run at this commit. A script that only calls the policy gave the expected verdict for every case row and command string |
+| `87b3bcff54877146506007b76d3c933da32d2c87`, which with `570cf4a` refuses `flynn` and the other listed agent CLIs, their tests and both READMEs, plus the commit on top of it that adds this row | **Not run. P8 must run at the new head**, because the guard, tests, cases and packaged README changed. The PASS at `9c291c0` does not cover it. `b39fb44`, an earlier head with a shorter list, never had a P8 run. The suite should have 892 tests: the 615 at `9c291c0`, 21 new case rows, 255 new command strings and mutation M7. That is a count, not a run: this suite has not been run at this commit. A script that only calls the policy gave the expected verdict for every case row and command string |
 
 The run at `9e3fadb`, 2026-12-21:
 
@@ -154,7 +154,7 @@ Without `P8_JQ` the test uses the first jq on PATH, and it fails if there is non
 
 ## Offline proof still required
 
-1. Use a reviewed Linux environment with Node 22.19 or newer, no network, an empty home, Bash and jq. Supply the canonical hook via `P8_HOOK` with SHA-256 `1da32ec5c893559aff1fd3f675bc6f20ec3684c24d5ac9a362a503c3e943e099` and jq via `P8_JQ`. The 71 synthetic rows cover 28 hook cases, 23 shared cases and 20 guard-specific cases. The guard adds direct curl and wget refusals, and refuses `flynn` and other agent CLIs.
+1. Use a reviewed Linux environment with Node 22.19 or newer, no network, an empty home, Bash and jq. Supply the canonical hook via `P8_HOOK` with SHA-256 `1da32ec5c893559aff1fd3f675bc6f20ec3684c24d5ac9a362a503c3e943e099` and jq via `P8_JQ`. The 79 synthetic rows cover 28 hook cases, 23 shared cases and 28 guard-specific cases. The guard adds direct curl and wget refusals, and refuses `flynn` and other agent CLIs.
 
 2. Supply `P8_SDK_DIR` and `P8_SDK_INDEX_SHA256` from an independently verified, read-only SDK 0.2.0 build of Daintree `65dbea3a71e9cf6dc4f312cea5387f400000689e`. Check the dependency tree and root lock digest `55216a84521f206189103ba66c663ce33d1932ae922211a209ee09fe8ee9d40e` externally. A locally computed entrypoint hash alone is insufficient. Verify user acceptance and project refusal.
 
