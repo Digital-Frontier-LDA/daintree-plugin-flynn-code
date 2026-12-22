@@ -112,8 +112,9 @@ const BAD_EXACT = new Set([
   // e command; plain sed stays allowed (see guard/README.md).
   "awk", "gawk", "mawk", "nawk", "gsed",
 ]);
-// Versioned names, such as perl5.34 and lua-5.5.
-const VERSIONED = /^(?:perl|ruby|lua|luajit|tclsh|wish|php)-?\d/;
+// Versioned names, such as perl5.34, lua-5.5, node20, and the name@version
+// form, such as node@20 and python@3.12.
+const VERSIONED = /^(?:perl|ruby|lua|luajit|tclsh|wish|php|node|nodejs|bun|deno|python|pip)[-@]?\d/;
 
 // Agent CLIs, by the names their packages install. "continue" is also a shell
 // builtin; it is refused too, so a loop in a worker command cannot use it.
@@ -137,6 +138,8 @@ function badFirst(base) {
   if (BAD_EXACT.has(base)) return true;
   if (VERSIONED.test(base)) return true;
   if (AGENT_CLIS.has(base)) return true;
+  // flynn-bridge, flynn-cli and any other flynn-* name.
+  if (base.startsWith("flynn-")) return true;
   // harness2 and its harness2-* shims can load the Flynn key from the Keychain.
   if (base.startsWith("harness2")) return true;
   if (base.startsWith("python") && base.length > 6 && /^\d/.test(base.charAt(6))) return true;

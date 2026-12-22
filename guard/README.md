@@ -60,8 +60,8 @@ A command is cut into segments at newlines, `;`, `&`, `|` and parentheses. In ea
 
 - contains a quote, a backslash, a variable, a glob or a brace, such as `b''ash`, `p\ython3`, `"python3"` or `$SHELL`, even when the result would be harmless
 - contains `=`, as a leading assignment does
-- is an interpreter, a package or test runner, or a network fetch: `python`, `pip`, `pytest`, `uv`, `node`, `nodejs`, `npm`, `npx`, `php`, `ruby`, `perl`, `lua`, `tclsh`, `wish`, `awk`, `deno`, `bun`, `heavy`, `shellcheck`, `curl`, `wget` and the variants listed in `policy.mjs`
-- is `flynn`, with any subcommand or none, or another agent CLI, as described under [Agent CLIs](#agent-clis)
+- is an interpreter, a package or test runner, or a network fetch: `python`, `pip`, `pytest`, `uv`, `node`, `nodejs`, `npm`, `npx`, `php`, `ruby`, `perl`, `lua`, `tclsh`, `wish`, `awk`, `deno`, `bun`, `heavy`, `shellcheck`, `curl`, `wget` and the variants listed in `policy.mjs`, including versioned names such as `node20`, `perl5.34` and `lua-5.5` and the name@version form such as `node@20` and `python@3.12`
+- is `flynn` or a name starting with `flynn-`, with any subcommand or none, or another agent CLI, as described under [Agent CLIs](#agent-clis)
 - is a `*.py`, `*-tests.sh` or `*_test.sh` script
 - is a wrapper, as described below
 
@@ -69,7 +69,7 @@ It also refuses a command containing a backtick or a dollar sign followed by an 
 
 Names are compared by the last part of the path and without regard to case, because macOS usually starts `flynn` for `FLYNN` too.
 
-The same words are also refused when they start a segment inside quotes, so `grep "a;node" file` and `grep -E "claude|codex" file` are refused. Quotes, variables and separators in arguments are otherwise allowed.
+The same words are also refused when they start a segment inside quotes, so `grep "a;node" file` and `grep -E "claude|codex" file` are refused. Quotes, variables and separators in arguments are otherwise allowed. Some agent names are short (`i`, `cn`, `pi`, `omp`, `amp`, `code`), so a regex alternation such as `grep -E 'a|i' file` is refused too: the policy fails closed.
 
 The policy refuses all recognized wrapper basenames by default, both bare and path-qualified. The full list is `WRAPPERS` in `policy.mjs`. It covers:
 
@@ -97,7 +97,7 @@ A worker must not start `flynn` or any other agent. `flynn auth print-api-key` p
 
 `flynn`, `claude`, `codex`, `opencode`, `opencode-v1`, `opencode-v2`, `cline`, `kilo`, `kilocode`, `cn`, `continue`, `droid`, `hermes`, `hermes-agent`, `hermes-acp`, `pi`, `omp`, `openclaw`, `letta`, `mastracode`, `mcode`, `minimax`, `mimo`, `qodercli`, `qoder`, `auggie`, `acli`, `rovodev`, `gemini`, `aider`, `cursor-agent`, `goose`, `amp`, `crush`, `qwen`, `kimi`, `kimi-cli`, `kimi-legacy`, `kiro-cli`, `copilot`, `grok`, `agent-host`, `agy`, `antigravity`, `vibe`, `vibe-acp`, `vibe-app-server`, `mistral-vibe`, `interpreter`, `interpreter-classic`, `i`, `wtf`, `cursor`, `code`, `grok-build`, `mcode-tools`, `ccr` and `agent37`.
 
-Any name that starts with `harness2` is refused as well, such as `harness2-factory`: these shims can load the Flynn API key from the macOS Keychain and pass it to the program they start.
+Any name that starts with `flynn-`, such as `flynn-bridge` or `flynn-cli`, is refused too. Any name that starts with `harness2` is refused as well, such as `harness2-factory`: these shims can load the Flynn API key from the macOS Keychain and pass it to the program they start.
 
 Some of these are less obvious. Cursor installs one launcher as `cursor`, `code` and `grok-build`, so VS Code's `code` is refused too. `i` and `wtf` belong to Open Interpreter, `agent-host` is the file behind `grok`, and `ccr` starts Claude Code.
 
