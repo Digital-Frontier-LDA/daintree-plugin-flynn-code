@@ -210,3 +210,19 @@ test("tree: required paths exist", () => {
     "test/plugin.test.js", "test/launch-flags.test.js",
   ]) assert.ok(fs.existsSync(path.join(ROOT, f)), `missing ${f}`);
 });
+
+test(".dntrignore: ships nothing by default and allows only the five anchored files", () => {
+  const rules = read(path.join(ROOT, ".dntrignore")).split("\n").filter((l) => l && !l.startsWith("#"));
+  assert.equal(rules[0], "*", "the default comes first");
+  // An unanchored rule matches at any depth and a wildcard matches extra
+  // files, so each allow rule is one exact path from the root.
+  assert.deepEqual(rules.filter((l) => l.startsWith("!")), [
+    "!/plugin.json", "!/LICENSE", "!/README.md",
+    "!/icons/", "!/icons/flynn.svg", "!/skills/", "!/skills/operating-flynn.md",
+  ]);
+});
+
+test("README: the catalog install steps say they apply after the release", () => {
+  const install = read(path.join(ROOT, "README.md")).split("## Install\n")[1].split("\n## ")[0];
+  assert.match(install.split("\n1. ")[0], new RegExp(`after the v${manifest.version.replaceAll(".", "\\.")} release`));
+});

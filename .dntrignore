@@ -5,14 +5,15 @@
 
 # Default: ship nothing.
 *
-# Then allow only the five canonical release files and their parent dirs.
-!plugin.json
-!LICENSE
-!README.md
+# Then allow only the five canonical release files and their parent dirs,
+# each as one exact path anchored at the root.
+!/plugin.json
+!/LICENSE
+!/README.md
 !/icons/
-!icons/*.svg
+!/icons/flynn.svg
 !/skills/
-!skills/operating-*.md
+!/skills/operating-flynn.md
 
 # Explicit, in case a negation above is ever read as too narrow.
 fixtures/

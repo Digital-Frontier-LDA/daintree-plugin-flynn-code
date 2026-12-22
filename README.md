@@ -19,6 +19,8 @@ This version was written against `@digitalfrontier/flynn-code` 1.9.2-flynn.1.
 
 ## Install
 
+These steps apply after the v0.2.0 release. Before it, the catalog does not offer this version.
+
 1. In Daintree, open **Settings → Plugins → Add a catalog** and paste:
 
    ```
