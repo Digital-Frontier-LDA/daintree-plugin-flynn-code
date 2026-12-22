@@ -16,7 +16,7 @@ The five packaged files of version 0.2.0:
 |---|---|
 | `plugin.json` | `8a0c82b464a862bd8dbb845cc768ea20ab8e2f802b5d81b26c2e25adcc5113a6` |
 | `LICENSE` | `8ce1e2bc6429e5aaace8b732b08a5afcd622c2fc1c350410ecad7a1b5ee80aac` |
-| `README.md` | `fc008591f162fea643ab2805b066e3bf648ff988961b8a0c3db3d68c6bbb6aa3` |
+| `README.md` | `a92b94d80e53b1a6e63b95f883c10d4442c837f3b3be5823fdf9a5e1a2425bdf` |
 | `icons/flynn.svg` | `c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4` |
 | `skills/operating-flynn.md` | `4d6e7ad02f2a5a521119394fc27b225fe2261b564126cb37625f0f089e07961a` |
 
@@ -24,7 +24,7 @@ Two packers build these files into an archive. The bytes differ, so the digests 
 
 | Packer | Used for | Archive SHA-256 |
 |---|---|---|
-| `tools/bundle.mjs` in this repository, uncompressed (STORE) zip | Reference build only | `a2683f5a05ddf502e315cad24f984b85253d681492afde4e252a1b13d2093812` |
+| `tools/bundle.mjs` in this repository, uncompressed (STORE) zip | Reference build only | `e967373c7d133d7875341a0f6c644715501cfa895d845eddfd33ea51e8233492` |
 | The release factory's packer, `tools/dntr_pack.py` in the catalog repository, compressed (DEFLATE) zip | The released `.dntr` | None yet. The catalog `sha256` will come from this build |
 
 Never compare the released file or the catalog `sha256` with the reference digest.
@@ -90,7 +90,7 @@ The CLI collects extension load and flag errors before session creation. The blo
 | External file | SHA-256 |
 |---|---|
 | `guard/flynn-worker-guard.ts` | `980f9babb83b86f94587cd8e8cbcbfce68ec4588c912a61abdb2b67e13959dfc` |
-| `guard/policy.mjs` | `3ccdba1dbeca8fc1032b2de70a337a3f12032e303558a92cd8fe77b7ac114805` |
+| `guard/policy.mjs` | `865e678910ba993cf5d8e49deceb9d13c06ade0bfcfa9edff4c3c6d1c17150b1` |
 
 Keep the pair together, outside the five-file archive, and verify both as regular files at mode 0444. The built-in Flynn provider uses `https://api.flynn.digitalfrontier.so/v1`. It prefers a stored credential over runtime resolution. Require a fresh private home and `FLYNN_CODING_AGENT_DIR` with no existing login. Allow only an approved origin- and model-scoped host helper. Restrict the active model to `flynn/qwen3.8-27b-thinking` at high with no fallback or secondary model. Verify the effective request, model, tools and missing-key behavior.
 
@@ -119,7 +119,7 @@ The [project runtime check](https://github.com/daintreehq/daintree/blob/65dbea3a
 
 [test/plugin.test.js](test/plugin.test.js) compares the declared primary patterns in order with fixed regular expression literals using the `im` flags. An altered declaration must fail the comparison. The detection fixtures use the reviewed literals directly.
 
-The [option tests](test/option-scope.test.mjs) add 88 + 78 + 20 = 186 unique inert cases, plus a cardinality assertion, separate from the original 58 parity fixtures in [cases.tsv](guard/cases.tsv). The first 88 cover syntax options, leading assignments, altered arguments and segment boundaries. The next 78 distinguish bare and path-qualified wrappers, read commands, missing targets and nested wrappers. The added 20 cover direct readers, environment changes, versioned names and pipelines or sequences. A separate test checks both command substitution forms and a direct read. See [the guard rules](guard/README.md#syntax-checks).
+The [option tests](test/option-scope.test.mjs) add 88 + 78 + 20 = 186 unique inert cases, plus a cardinality assertion, separate from the original 58 parity fixtures in [cases.tsv](guard/cases.tsv). The first 88 cover syntax options, leading assignments, altered arguments and segment boundaries. The next 78 distinguish bare and path-qualified wrappers, read commands, missing targets and nested wrappers. The added 20 cover direct readers, environment changes, versioned names and pipelines or sequences. A separate test checks both command substitution forms and a direct read. One more test refuses 24 quoted, decorated or compound forms of the syntax check, such as `bash ' -n demo.sh'`, which runs a script. See [the guard rules](guard/README.md#syntax-checks).
 
 ## P8 runs
 
@@ -129,6 +129,7 @@ P8 is the offline Linux run of the full `node --test` suite on two clean copies 
 |---|---|
 | `9e3fadb3480104702f5a0b97cd8fa53369d5085d` | 411 of 411 passed in both copies, 0 skipped. Details below |
 | `13d0cee`, which adds the `P8_JQ` mechanism and the `resume.args` change | **PASS.** heavy-pool-h4i-2, run `20261221T235327-Jonathans-MacBook-Pro-60841`, 2026-12-21T23:53Z: two clean copies, 411 of 411 each, 0 failed, 0 skipped, clones not edited (`P8_JQ=/opt/heavy-pool-tools/jq/jq`, jq 1.8.2); Node v22.23.4; SDK 0.2.0 index `503bd94d…b096`, dist `0a8ded82…8ceb`; hook `1da32ec5…e099` unchanged. The commit that adds this row changes only this file, which no test reads and the plugin archive does not contain. |
+| `ef8d136e1f4d16804bda20694d8d69f0554cca32`, the CodeRabbit fixes in the guard, close gate, version check, `.dntrignore` and README, plus the commit on top of it that adds this row | **Not run. P8 must be re-run at the new head**, because the guard, tools, tests and packaged README changed. The PASS at `13d0cee` does not cover it. The suite now has 466 tests; on macOS 460 pass and the 6 that need Linux, the hook or the SDK fail |
 
 The run at `9e3fadb`, 2026-12-21:
 
