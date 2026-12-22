@@ -1,9 +1,9 @@
 // Scope tests for the worker guard's syntax-check exemption: the
-// exemption attaches to the FIRST word of a segment only — a recognized
-// shell (bash, sh, zsh, dash or ksh) whose only option is exactly -n,
-// -nx or -xn, followed by one ordinary, non-option, static filename.
-// Leading assignments and wrapper words (env, command, ...) in front of
-// it are refused; other recognized shell forms are refused.
+// exemption is matched on the WHOLE raw command, before quotes are
+// flattened: bash or sh, exactly one of -n, -nx or -xn, and one ordinary,
+// non-option, static filename. Leading assignments, wrapper words (env,
+// command, ...) in front of it, quotes, metacharacters, a second segment
+// and every other shell are refused.
 //
 // Run with: node --test test/option-scope.test.mjs
 //
@@ -17,6 +17,7 @@ import { judgeToolCall, REASONS } from "../guard/policy.mjs";
 
 const FILE = "demo-tests.sh";
 const SHELLS = ["bash", "sh", "zsh", "dash", "ksh"];
+const SYNTAX_SHELLS = ["bash", "sh"]; // the only shells with the exemption
 const SYN = ["-n", "-nx", "-xn"];
 const NON_SHELL_WRAPPERS = [
   "env", "exec", "xargs", "nohup", "time", "command",
@@ -27,7 +28,7 @@ const NON_SHELL_WRAPPERS = [
 const ROWS = [];
 for (const shell of SHELLS) {
   for (const opt of SYN) {
-    ROWS.push(["allow", `${shell} ${opt} ${FILE}`]);        // the exemption
+    ROWS.push([SYNTAX_SHELLS.includes(shell) ? "allow" : "refuse", `${shell} ${opt} ${FILE}`]); // the exemption
     ROWS.push(["refuse", `FOO=1 ${shell} ${opt} ${FILE}`]); // leading assignment
     ROWS.push(["refuse", `env ${shell} ${opt} ${FILE}`]);   // wrapper in front
   }
@@ -164,5 +165,45 @@ test("scope4: raw command-substitution forms refuse, plain reader allows", () =>
     assert.equal(v.allow, expect === "allow", command);
     if (expect === "refuse") assert.equal(v.reason, REASONS.execute, command);
     else assert.equal(v.reason, undefined, command);
+  }
+});
+
+// The exemption must see the command the shell will see. When quotes are
+// flattened to spaces first, a quoted filename that starts with " -n " looks
+// like an option plus a file, while the shell runs that file as a script.
+test("scope5: quoted or decorated forms never take the syntax-check exemption", () => {
+  const refused = [
+    "bash ' -n demo.sh'",          // one quoted filename, no option at all
+    'bash " -n demo.sh"',
+    "sh ' -nx demo.sh'",
+    "bash '-n demo.sh'",           // one quoted word
+    "bash ' -n' demo.sh",          // quoted script name, then an argument
+    "bash '' -n demo.sh",          // empty script name before the option
+    "bash -n 'demo.sh'",           // quotes are refused even when harmless
+    'bash "-n" demo.sh',
+    "'bash' -n demo.sh",
+    "ls; bash ' -n demo.sh'",      // in a later segment
+    "bash -n demo.sh; ls",         // more than the three tokens
+    "ls && bash -n demo.sh",
+    "bash -n demo.sh\nls",
+    "bash -n\ndemo.sh",
+    "bash \\ -n demo.sh",          // backslash-escaped space
+    "bash -n demo\\ x.sh",
+    "bash -n demo.sh > out.txt",
+    "bash -n demo{a}.sh",
+    "bash -n demo.sh&",
+    "bash -n $FILE",
+    "bash -n ~/demo.sh",
+    "bash -n *.sh",
+    "bash -n -demo.sh",
+    "bash -n",
+  ];
+  for (const command of refused) {
+    const v = judgeToolCall("bash", { command });
+    assert.equal(v.allow, false, command);
+    assert.equal(v.reason, REASONS.execute, command);
+  }
+  for (const command of ["bash -n demo.sh", "sh -nx ./tools/demo.sh", "bash -xn /demo/a-b_c.sh"]) {
+    assert.equal(judgeToolCall("bash", { command }).allow, true, command);
   }
 });

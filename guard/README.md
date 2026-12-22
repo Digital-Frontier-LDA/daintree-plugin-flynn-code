@@ -59,7 +59,7 @@ The policy refuses a command containing a backtick or a dollar sign followed by 
 
 The policy refuses all recognized wrapper basenames by default, both bare and path-qualified. These include `env`, `command` and `eval`, and the environment modifiers `export`, `unset`, `set`, `declare`, `typeset`, `local` and `readonly`.
 
-Bare `bash`, `sh`, `zsh`, `dash` and `ksh` may take exactly one syntax option (`-n`, `-nx` or `-xn`) followed by one static filename. The filename may include a path. Additional flags, a second file or another wrapper in front of the shell cause refusal.
+One form is allowed, and it must be the whole command: `bash` or `sh`, one syntax option (`-n`, `-nx` or `-xn`) and one static filename, which may include a path. It is matched before quotes are flattened. Quotes, shell metacharacters, additional flags, a second file, another command before or after it, or another shell or wrapper cause refusal.
 
 Call `cat`, `grep`, `head`, `ls`, `rg` and `wc` directly without a wrapper.
 

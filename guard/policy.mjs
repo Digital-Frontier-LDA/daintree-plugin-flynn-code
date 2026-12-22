@@ -21,13 +21,12 @@
 // is a recognized wrapper — the bare name, or a path-qualified one such
 // as /usr/bin/env, including source, dot and eval — is refused with the
 // execute reason; a path-qualified wrapper takes no exception. The one
-// exception: a bare supported shell — bash, sh, zsh, dash or ksh — with
-// no assignment before it, whose only option is exactly -n, -nx or -xn,
-// followed by one ordinary, non-option, static filename: such a call
-// asks the shell to parse that one file, so the segment skips judging.
-// A nested shell does not take the exception; it is refused by default.
-// So is a shell with any other or extra option, or more than one file
-// word.
+// exception is SYNTAX_CHECK below, matched on the whole raw command before
+// quotes are flattened: bash or sh, exactly one of -n, -nx or -xn, and one
+// ordinary, non-option, static filename. Such a call asks the shell to
+// parse that one file. Quotes, metacharacters, a second segment, a nested
+// or other shell, any other or extra option and more than one file word
+// all miss the exception and are refused by default.
 //
 // Tools: judged by name; only ALLOWED_TOOLS below are allowed, every
 // other tool name (MCP, custom, extension tools) is refused.
@@ -63,13 +62,11 @@ const WRAPPERS = new Set([
   "time", "command", "builtin", "source", ".", "eval", "sudo", "nice", "timeout",
   "export", "unset", "set", "declare", "typeset", "local", "readonly",
 ]);
-// The syntax-check exemption (above): only the recognized shells may ask
-// for it, and only with the exact no-execute option words.
-const SHELLS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
-const SYN_OPTS = new Set(["-n", "-nx", "-xn"]);
-// An ordinary, non-option, static filename: one word of plain path
-// characters — nothing the shell would expand or glob.
-const STATIC_FILE = /^[A-Za-z0-9._\/-]+$/;
+// The syntax-check exemption (above): three literal tokens and nothing
+// else. The filename is one word of plain path characters, not starting
+// with a dash — nothing the shell would unquote, expand or glob, so these
+// are the exact words the shell receives.
+const SYNTAX_CHECK = /^(?:bash|sh)[ \t]+-(?:n|nx|xn)[ \t]+[A-Za-z0-9._\/][A-Za-z0-9._\/-]*$/;
 
 // First-word refusal list; curl and wget are the guard-only addition.
 // python[0-9]* and pip[0-9]* are glob shapes: the base word, a digit,
@@ -104,6 +101,10 @@ export function judgeBash(command) {
     return { allow: false, reason: REASONS.execute };
   }
 
+  // Judged on the raw command: once quotes are flattened, the quoted
+  // filename in `bash ' -n x'` would read as an option and a file.
+  if (SYNTAX_CHECK.test(command)) return { allow: true };
+
   // Quotes become spaces (so `bash -c "python3 x"` exposes python3); then
   // every separator / subshell opener becomes a newline: one segment per line.
   // (&& and || must match before single & and |.)
@@ -126,23 +127,7 @@ export function judgeBash(command) {
     const first = words[0];
     const w = first.slice(first.lastIndexOf("/") + 1); // basename
     if (WRAPPERS.has(w)) {
-      if (first !== w) {
-        return { allow: false, reason: REASONS.execute }; // path-qualified wrapper
-      }
-      // The only exemption in this branch: a bare supported shell, with
-      // no assignment before it, whose only option is exactly -n, -nx
-      // or -xn, followed by one ordinary static filename — it parses
-      // that one file. A nested shell never reaches this shape.
-      if (
-        SHELLS.has(w) &&
-        words.length === 3 &&
-        SYN_OPTS.has(words[1]) &&
-        !words[2].startsWith("-") &&
-        STATIC_FILE.test(words[2])
-      ) {
-        continue; // a bare shell that parses one file — a static check
-      }
-      return { allow: false, reason: REASONS.execute }; // wrapper: unsupported
+      return { allow: false, reason: REASONS.execute }; // wrapper: unsupported, bare or path-qualified
     }
 
     // Direct command: judge its first word by basename.
