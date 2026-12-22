@@ -32,7 +32,7 @@ const ALL_REASONS = Object.values(REASONS);
 const casesBuffer = readFileSync(new URL("../guard/cases.tsv", import.meta.url));
 assert.equal(
   createHash("sha256").update(casesBuffer).digest("hex"),
-  "f3381de57b063ddec249f997eeeb447590aa3571c5a18af4adb58b198f3e4053",
+  "76f515b14478d434a15c56c3def64f93dfe93679e64c34aef3926ee9065545e6",
   "cases.tsv digest changed: re-derive the expectations before trusting this suite"
 );
 
@@ -51,10 +51,10 @@ const rows = casesBuffer
     return { expect, source, command };
   });
 
-assert.equal(rows.length, 95, "cases.tsv row count changed");
+assert.equal(rows.length, 108, "cases.tsv row count changed");
 assert.equal(rows.filter((r) => r.source === "hook").length, 28);
 assert.equal(rows.filter((r) => r.source === "both").length, 23);
-assert.equal(rows.filter((r) => r.source === "guard").length, 44);
+assert.equal(rows.filter((r) => r.source === "guard").length, 57);
 
 // One test per row: the verdict of judgeBash must match the row, and a
 // refusal must carry exactly the one fixed reason.
@@ -384,6 +384,25 @@ refuses("versioned interpreter", [
   "perl5.34 x", "perl5.42.2 x", "ruby3.4 x", "lua5.5 x", "lua-5.5 x", "tclsh8.5 x",
   "wish8.5 x", "php8.4 x", "/usr/bin/perl5.34 x",
 ]);
+// node, nodejs, bun and deno with a version, and the name@version form that
+// version managers install, such as node@20 and python@3.12.
+refuses("versioned or name@version interpreter", [
+  "node20 x", "nodejs20 x", "bun1 x", "deno2 x", "node@20 x", "python@3.12 x",
+  "pip@3.10 x", "perl@5.34 x", "ruby@3.4 x", "node-20 x", "python-3 x", "lua@5.4 x",
+  "deno@2 x", "/usr/local/bin/node20 x", "ls; bun1 x", "Node@20 x",
+]);
+// Any name that starts with flynn- is refused: Flynn's own helpers can reach the key.
+// The last name does not exist; it stands for one added later.
+const FLYNN_PREFIX_NAMES = ["flynn-bridge", "flynn-factory", "flynn-cli", "flynn-later"];
+for (const name of FLYNN_PREFIX_NAMES) {
+  refuses("flynn- prefix", [
+    name,
+    `/opt/x/bin/${name} hi`,
+    `ls; ${name} hi`,
+    `if true; then ${name} hi; fi`,
+  ]);
+}
+refuses("flynn- prefix, other forms", ["FLYNN-CLI auth print-api-key", "./flynn-notes"]);
 allows("lookups, text tools and launcher names as arguments", [
   "type python3",
   "type -p python3",
@@ -406,7 +425,9 @@ allows("agent names that are not the command word", [
   "cat harness2/README.md",
   "git log --oneline --grep=claude",
   "find . -name 'flynn*'",
-  "./flynn-notes",
+  "cat flynn-notes",
+  "ls flynn-cli node20 bun1",
+  "grep -rn python@3.12 docs",
 ]);
 
 allows("quotes, variables and separators in arguments", [

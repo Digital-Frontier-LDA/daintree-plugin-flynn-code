@@ -95,3 +95,16 @@ refuse	guard	perl5.34 x
 allow	guard	type -p python3
 allow	guard	sed -n 5p notes.txt
 allow	guard	grep -n open notes.txt
+refuse	guard	node20 x
+refuse	guard	nodejs20 x
+refuse	guard	bun1 x
+refuse	guard	deno2 x
+refuse	guard	node@20 x
+refuse	guard	python@3.12 x
+refuse	guard	pip@3.10 install x
+refuse	guard	perl@5.34 x
+refuse	guard	ruby@3.4 x
+refuse	guard	flynn-bridge hi
+refuse	guard	flynn-factory hi
+refuse	guard	flynn-cli auth print-api-key
+allow	guard	grep -n node@20 notes.txt
