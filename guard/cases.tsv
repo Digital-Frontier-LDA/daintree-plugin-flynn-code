@@ -79,3 +79,8 @@ refuse	guard	git status; interpreter -y
 refuse	guard	/usr/local/bin/cursor agent hi
 refuse	guard	ccr code
 allow	guard	grep -rn interpreter code/notes.md
+refuse	guard	harness2-factory hi
+refuse	guard	~/.local/shims/harness2 hi
+refuse	guard	git status; harness2-judge hi
+refuse	guard	agent37 hi
+allow	guard	ls harness2/docs

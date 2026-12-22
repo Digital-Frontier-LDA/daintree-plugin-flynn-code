@@ -32,7 +32,7 @@ const ALL_REASONS = Object.values(REASONS);
 const casesBuffer = readFileSync(new URL("../guard/cases.tsv", import.meta.url));
 assert.equal(
   createHash("sha256").update(casesBuffer).digest("hex"),
-  "337acf68fe81d3f778b7e21d69886c8a75f20c3312f190c6f21509bd44a99684",
+  "a9089ea6e8ec2821111b2dd33a364d894a95d90214a4ea3d127eebf2a5959456",
   "cases.tsv digest changed: re-derive the expectations before trusting this suite"
 );
 
@@ -51,10 +51,10 @@ const rows = casesBuffer
     return { expect, source, command };
   });
 
-assert.equal(rows.length, 79, "cases.tsv row count changed");
+assert.equal(rows.length, 84, "cases.tsv row count changed");
 assert.equal(rows.filter((r) => r.source === "hook").length, 28);
 assert.equal(rows.filter((r) => r.source === "both").length, 23);
-assert.equal(rows.filter((r) => r.source === "guard").length, 28);
+assert.equal(rows.filter((r) => r.source === "guard").length, 33);
 
 // One test per row: the verdict of judgeBash must match the row, and a
 // refusal must carry exactly the one fixed reason.
@@ -306,9 +306,16 @@ const AGENT_NAMES = [
   "opencode-v1", "opencode-v2", "hermes-agent", "hermes-acp", "kimi-cli", "kimi-legacy",
   "agy", "antigravity", "vibe", "vibe-acp", "vibe-app-server", "mistral-vibe",
   "interpreter", "interpreter-classic", "i", "wtf", "cursor", "code", "grok-build",
-  "agent-host", "mcode-tools", "ccr",
+  "agent-host", "mcode-tools", "ccr", "agent37",
 ];
-for (const name of AGENT_NAMES) {
+// Refused by prefix: these shims can load the Flynn key from the Keychain. The
+// last name does not exist; it stands for a shim added later.
+const HARNESS2_NAMES = [
+  "harness2", "harness2-bridge", "harness2-check", "harness2-demo", "harness2-factory",
+  "harness2-judge", "harness2-maintainer", "harness2-report", "harness2-setup",
+  "harness2-later",
+];
+for (const name of [...AGENT_NAMES, ...HARNESS2_NAMES]) {
   refuses("agent CLI", [
     name,
     `/opt/x/bin/${name} hi`,
@@ -338,6 +345,7 @@ refuses("command word in another case", [
   "FLYNN auth print-api-key",
   "/usr/local/bin/Claude -p hi",
   "Env flynn auth print-api-key",
+  "Harness2-Factory hi",
   "BASH x.sh",
   "Python3 x",
 ]);
@@ -346,6 +354,8 @@ allows("agent names that are not the command word", [
   "cat .claude/notes.md",
   "ls codex pi goose",
   "ls code i vibe",
+  "ls harness2",
+  "cat harness2/README.md",
   "git log --oneline --grep=claude",
   "find . -name 'flynn*'",
   "./flynn-notes",
@@ -606,6 +616,14 @@ assertMutantCaught(
   (src) => src.replace("if (AGENT_CLIS.has(base)) return true;", "if (false) return true;"),
   "flynn auth print-api-key",
   "a worker could print the key or start an unguarded agent"
+);
+
+// M8 — the harness2 prefix is disabled.
+assertMutantCaught(
+  "M8: harness2 prefix disabled",
+  (src) => src.replace('if (base.startsWith("harness2")) return true;', "if (false) return true;"),
+  "harness2-factory hi",
+  "a worker could start a shim that loads the Flynn key"
 );
 
 // M2 — fail-closed removed: a judging error becomes an ALLOW.
