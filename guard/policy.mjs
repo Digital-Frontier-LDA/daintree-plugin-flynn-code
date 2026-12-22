@@ -23,6 +23,13 @@
 // The list also covers the worker settings' deny words (python, python3,
 // pytest, uv run, uv, pip, pip3, heavy, heavy-pool, shellcheck).
 //
+// It is also refused when it is flynn, with any subcommand, or another agent
+// CLI (AGENT_CLIS): flynn can print the user's API key, and any of them can
+// start an agent that this guard does not see.
+//
+// Names are compared in lower case: macOS file systems usually ignore case,
+// so FLYNN starts flynn there.
+//
 // Addition beyond the fixture: curl and wget are refused, always — no
 // host allowlist exists yet.
 //
@@ -50,8 +57,8 @@
 export const ALLOWED_TOOLS = Object.freeze(["bash", "read", "edit", "write", "grep", "find"]);
 
 export const REASONS = Object.freeze({
-  // An execution rule (interpreter, test runner, heavy, or a network
-  // fetch: curl/wget) or an unsupported wrapper blocked this command.
+  // An execution rule (interpreter, test runner, heavy, a network fetch:
+  // curl/wget, or an agent CLI) or an unsupported wrapper blocked this command.
   execute:
     "REFUSED by the Flynn worker guard: an execution rule or unsupported wrapper blocked this command. Workers do static checks only; the PA runs suites on heavy.",
   // The tool call is malformed: a missing or non-string name, an input
@@ -88,8 +95,22 @@ const BAD_EXACT = new Set([
   "curl", "wget",
 ]);
 
+// Agent CLIs, by the names their packages install. "continue" is also a shell
+// builtin; it is refused too, so a loop in a worker command cannot use it.
+const AGENT_CLIS = new Set([
+  "flynn", "claude", "codex", "opencode", "opencode-v1", "opencode-v2",
+  "cline", "kilo", "kilocode", "cn", "continue", "droid",
+  "hermes", "hermes-agent", "hermes-acp", "pi", "omp", "openclaw", "letta",
+  "mastracode", "mcode", "minimax", "mimo", "qodercli", "qoder", "auggie",
+  "acli", "rovodev", "gemini", "aider", "cursor-agent", "goose", "amp",
+  "crush", "qwen", "kimi", "kimi-cli", "kimi-legacy", "kiro-cli", "copilot",
+  "grok",
+]);
+
+// base is in lower case.
 function badFirst(base) {
   if (BAD_EXACT.has(base)) return true;
+  if (AGENT_CLIS.has(base)) return true;
   if (base.startsWith("python") && base.length > 6 && /^\d/.test(base.charAt(6))) return true;
   if (base.startsWith("pip") && base.length > 3 && /^\d/.test(base.charAt(3))) return true;
   if (base.endsWith("-tests.sh") || base.endsWith("_test.sh") || base.endsWith(".py")) return true;
@@ -104,7 +125,7 @@ function judgeWords(words) {
     return true;
   }
   const first = words[0];
-  const w = first.slice(first.lastIndexOf("/") + 1); // basename
+  const w = first.slice(first.lastIndexOf("/") + 1).toLowerCase(); // basename
   if (WRAPPERS.has(w)) {
     return true; // wrapper: unsupported, bare or path-qualified
   }

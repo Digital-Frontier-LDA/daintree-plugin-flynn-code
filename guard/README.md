@@ -61,17 +61,32 @@ A command is cut into segments at newlines, `;`, `&`, `|` and parentheses. In ea
 - contains a quote, a backslash, a variable, a glob or a brace, such as `b''ash`, `p\ython3`, `"python3"` or `$SHELL`, even when the result would be harmless
 - contains `=`, as a leading assignment does
 - is an interpreter, a package or test runner, or a network fetch: `python`, `pip`, `pytest`, `uv`, `node`, `nodejs`, `npm`, `npx`, `php`, `ruby`, `perl`, `deno`, `bun`, `heavy`, `shellcheck`, `curl`, `wget` and the variants listed in `policy.mjs`
+- is `flynn`, with any subcommand or none, or another agent CLI, as described under [Agent CLIs](#agent-clis)
 - is a `*.py`, `*-tests.sh` or `*_test.sh` script
 - is a wrapper, as described below
 
 It also refuses a command containing a backtick or a dollar sign followed by an opening parenthesis, including quoted or unfinished forms, and shell text it does not follow: an unclosed quote, a here-document, `((` arithmetic, an extended glob, a regex group, or a `${...}` with quotes, parentheses or nesting inside.
 
-The same words are also refused when they start a segment inside quotes, so `grep "a;node" file` is refused. Quotes, variables and separators in arguments are otherwise allowed.
+Names are compared by the last part of the path and without regard to case, because macOS usually starts `flynn` for `FLYNN` too.
+
+The same words are also refused when they start a segment inside quotes, so `grep "a;node" file` and `grep -E "claude|codex" file` are refused. Quotes, variables and separators in arguments are otherwise allowed.
 
 The policy refuses all recognized wrapper basenames by default, both bare and path-qualified. These include `time`, `coproc`, `env`, `command` and `eval`, and the environment modifiers `export`, `unset`, `set`, `declare`, `typeset`, `local` and `readonly`.
 
 One form is allowed, and it must be the whole command: `bash` or `sh`, one syntax option (`-n`, `-nx` or `-xn`) and one static filename, which may include a path. It is matched on the raw command. With quotes, shell metacharacters, additional flags, a second file, another command before or after it, or another shell or wrapper, the exception does not apply and the `bash` or `sh` command word is refused.
 
 Call `cat`, `grep`, `head`, `ls`, `rg` and `wc` directly without a wrapper.
+
+### Agent CLIs
+
+A worker must not start `flynn` or any other agent. `flynn auth print-api-key` prints the user's Flynn API key, and an agent started by `flynn launch`, `codex exec` or `claude -p` runs without this guard. The policy does not judge subcommands, so `flynn --version` is refused as well. The refused names are:
+
+`flynn`, `claude`, `codex`, `opencode`, `opencode-v1`, `opencode-v2`, `cline`, `kilo`, `kilocode`, `cn`, `continue`, `droid`, `hermes`, `hermes-agent`, `hermes-acp`, `pi`, `omp`, `openclaw`, `letta`, `mastracode`, `mcode`, `minimax`, `mimo`, `qodercli`, `qoder`, `auggie`, `acli`, `rovodev`, `gemini`, `aider`, `cursor-agent`, `goose`, `amp`, `crush`, `qwen`, `kimi`, `kimi-cli`, `kimi-legacy`, `kiro-cli`, `copilot` and `grok`.
+
+`continue` is also a shell builtin, so a loop that uses it is refused. These names are allowed in arguments, as in `grep -rn flynn docs`.
+
+This is a list of names. An agent that is not on it, or one started through a renamed copy, a link or its script file, can still pass, and so can a key read from a file.
+
+### What can still pass
 
 Require independent confinement. The policy does not look at what an allowed command runs. Indirect calls such as `find -exec`, `make`, `trap` or a script run by its path, any interpreter not on the list, and script contents can all pass.

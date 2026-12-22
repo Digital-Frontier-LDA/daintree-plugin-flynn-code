@@ -53,7 +53,7 @@ Flynn Code saves the key it uses. The plugin does not read or store it.
 
 The [`guard/`](https://github.com/Digital-Frontier-LDA/daintree-plugin-flynn-code/tree/main/guard) folder of this repository holds an optional Flynn Code extension that limits which tools and shell commands a worker session may call. It is not part of the installed plugin, and the plugin does not need it.
 
-The guard checks tool names and the command word of each part of a shell command. It refuses listed interpreters, package runners, `curl`, `wget` and wrappers, and any command word written with quotes, backslashes or variables. It does not check what an allowed command runs. It is not a sandbox and has not been proven in a live session. Read its README before you rely on it.
+The guard checks tool names and the command word of each part of a shell command. It refuses `flynn` itself and other listed agent CLIs, listed interpreters, package runners, `curl`, `wget` and wrappers, and any command word written with quotes, backslashes or variables. It does not check what an allowed command runs. It is not a sandbox and has not been proven in a live session. Read its README before you rely on it.
 
 ## License
 
