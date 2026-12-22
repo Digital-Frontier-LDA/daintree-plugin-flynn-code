@@ -81,7 +81,9 @@ Call `cat`, `grep`, `head`, `ls`, `rg` and `wc` directly without a wrapper.
 
 A worker must not start `flynn` or any other agent. `flynn auth print-api-key` prints the user's Flynn API key, and an agent started by `flynn launch`, `codex exec` or `claude -p` runs without this guard. The policy does not judge subcommands, so `flynn --version` is refused as well. The refused names are:
 
-`flynn`, `claude`, `codex`, `opencode`, `opencode-v1`, `opencode-v2`, `cline`, `kilo`, `kilocode`, `cn`, `continue`, `droid`, `hermes`, `hermes-agent`, `hermes-acp`, `pi`, `omp`, `openclaw`, `letta`, `mastracode`, `mcode`, `minimax`, `mimo`, `qodercli`, `qoder`, `auggie`, `acli`, `rovodev`, `gemini`, `aider`, `cursor-agent`, `goose`, `amp`, `crush`, `qwen`, `kimi`, `kimi-cli`, `kimi-legacy`, `kiro-cli`, `copilot`, `grok`, `agent-host`, `agy`, `antigravity`, `vibe`, `vibe-acp`, `vibe-app-server`, `mistral-vibe`, `interpreter`, `interpreter-classic`, `i`, `wtf`, `cursor`, `code`, `grok-build`, `mcode-tools` and `ccr`.
+`flynn`, `claude`, `codex`, `opencode`, `opencode-v1`, `opencode-v2`, `cline`, `kilo`, `kilocode`, `cn`, `continue`, `droid`, `hermes`, `hermes-agent`, `hermes-acp`, `pi`, `omp`, `openclaw`, `letta`, `mastracode`, `mcode`, `minimax`, `mimo`, `qodercli`, `qoder`, `auggie`, `acli`, `rovodev`, `gemini`, `aider`, `cursor-agent`, `goose`, `amp`, `crush`, `qwen`, `kimi`, `kimi-cli`, `kimi-legacy`, `kiro-cli`, `copilot`, `grok`, `agent-host`, `agy`, `antigravity`, `vibe`, `vibe-acp`, `vibe-app-server`, `mistral-vibe`, `interpreter`, `interpreter-classic`, `i`, `wtf`, `cursor`, `code`, `grok-build`, `mcode-tools`, `ccr` and `agent37`.
+
+Any name that starts with `harness2` is refused as well, such as `harness2-factory`: these shims can load the Flynn API key from the macOS Keychain and pass it to the program they start.
 
 Some of these are less obvious. Cursor installs one launcher as `cursor`, `code` and `grok-build`, so VS Code's `code` is refused too. `i` and `wtf` belong to Open Interpreter, `agent-host` is the file behind `grok`, and `ccr` starts Claude Code.
 

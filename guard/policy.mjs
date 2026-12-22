@@ -23,9 +23,10 @@
 // The list also covers the worker settings' deny words (python, python3,
 // pytest, uv run, uv, pip, pip3, heavy, heavy-pool, shellcheck).
 //
-// It is also refused when it is flynn, with any subcommand, or another agent
-// CLI (AGENT_CLIS): flynn can print the user's API key, and any of them can
-// start an agent that this guard does not see.
+// It is also refused when it is flynn, with any subcommand, another agent CLI
+// (AGENT_CLIS), or a name that starts with harness2: flynn can print the
+// user's API key, harness2 shims can load it from the Keychain, and an agent
+// CLI can start an agent that this guard does not see.
 //
 // Names are compared in lower case: macOS file systems usually ignore case,
 // so FLYNN starts flynn there.
@@ -109,12 +110,15 @@ const AGENT_CLIS = new Set([
   "grok", "agent-host", "agy", "antigravity", "vibe", "vibe-acp",
   "vibe-app-server", "mistral-vibe", "interpreter", "interpreter-classic",
   "i", "wtf", "cursor", "code", "grok-build", "mcode-tools", "ccr",
+  "agent37",
 ]);
 
 // base is in lower case.
 function badFirst(base) {
   if (BAD_EXACT.has(base)) return true;
   if (AGENT_CLIS.has(base)) return true;
+  // harness2 and its harness2-* shims can load the Flynn key from the Keychain.
+  if (base.startsWith("harness2")) return true;
   if (base.startsWith("python") && base.length > 6 && /^\d/.test(base.charAt(6))) return true;
   if (base.startsWith("pip") && base.length > 3 && /^\d/.test(base.charAt(3))) return true;
   if (base.endsWith("-tests.sh") || base.endsWith("_test.sh") || base.endsWith(".py")) return true;
