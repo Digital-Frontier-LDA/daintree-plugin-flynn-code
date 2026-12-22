@@ -24,8 +24,9 @@ because a prompt would run before the guard is proven active.
 Only the six tool names `bash`, `read`, `edit`, `write`, `grep`, `find` in the policy
 allowlist pass, matched by name only, and every other name is refused. The gate sees
 only the name, so an MCP, custom, or extension tool carrying an allowlisted name would
-pass. The policy checks the first word of each segment.
-Aliases, script contents, quoting and command substitutions require independent confinement.
+pass. For `bash`, the policy judges the command word of each segment, as described
+under [Shell commands](#shell-commands). What an allowed command does with its arguments,
+aliases and script contents require independent confinement.
 
 Preregistration failures kill the launch. A failed `-e` load, an unknown flag, and a
 throwing factory all become runtime errors, and the fatal check exits 1 after input
@@ -53,14 +54,24 @@ tools, or effective policy. No fallback.
 - The close gate at `tools/close-gate.mjs` decides eligibility for `terminal.closeOwned`
   only, and a positive verdict is never proof of exit.
 
-## Syntax checks
+## Shell commands
 
-The policy refuses a command containing a backtick or a dollar sign followed by an opening parenthesis, including quoted or unfinished forms. It also refuses any segment whose first word contains `=`.
+A command is cut into segments at newlines, `;`, `&`, `|` and parentheses. In each segment the policy judges the command word: the word the shell would run, after any shell keywords (`if`, `then`, `elif`, `else`, `do`, `while`, `until`, `!`, `{`) and after any leading redirections. It refuses the whole command if any command word:
 
-The policy refuses all recognized wrapper basenames by default, both bare and path-qualified. These include `env`, `command` and `eval`, and the environment modifiers `export`, `unset`, `set`, `declare`, `typeset`, `local` and `readonly`.
+- contains a quote, a backslash, a variable, a glob or a brace, such as `b''ash`, `p\ython3`, `"python3"` or `$SHELL`, even when the result would be harmless
+- contains `=`, as a leading assignment does
+- is an interpreter, a package or test runner, or a network fetch: `python`, `pip`, `pytest`, `uv`, `node`, `nodejs`, `npm`, `npx`, `php`, `ruby`, `perl`, `deno`, `bun`, `heavy`, `shellcheck`, `curl`, `wget` and the variants listed in `policy.mjs`
+- is a `*.py`, `*-tests.sh` or `*_test.sh` script
+- is a wrapper, as described below
 
-One form is allowed, and it must be the whole command: `bash` or `sh`, one syntax option (`-n`, `-nx` or `-xn`) and one static filename, which may include a path. It is matched before quotes are flattened. Quotes, shell metacharacters, additional flags, a second file, another command before or after it, or another shell or wrapper cause refusal.
+It also refuses a command containing a backtick or a dollar sign followed by an opening parenthesis, including quoted or unfinished forms, and shell text it does not follow: an unclosed quote, a here-document, `((` arithmetic, an extended glob, a regex group, or a `${...}` with quotes, parentheses or nesting inside.
+
+The same words are also refused when they start a segment inside quotes, so `grep "a;node" file` is refused. Quotes, variables and separators in arguments are otherwise allowed.
+
+The policy refuses all recognized wrapper basenames by default, both bare and path-qualified. These include `time`, `coproc`, `env`, `command` and `eval`, and the environment modifiers `export`, `unset`, `set`, `declare`, `typeset`, `local` and `readonly`.
+
+One form is allowed, and it must be the whole command: `bash` or `sh`, one syntax option (`-n`, `-nx` or `-xn`) and one static filename, which may include a path. It is matched on the raw command. With quotes, shell metacharacters, additional flags, a second file, another command before or after it, or another shell or wrapper, the exception does not apply and the `bash` or `sh` command word is refused.
 
 Call `cat`, `grep`, `head`, `ls`, `rg` and `wc` directly without a wrapper.
 
-Require independent confinement. Indirect calls, fragmented quoting and script contents can pass the first-word check.
+Require independent confinement. The policy does not look at what an allowed command runs. Indirect calls such as `find -exec`, `make`, `trap` or a script run by its path, any interpreter not on the list, and script contents can all pass.

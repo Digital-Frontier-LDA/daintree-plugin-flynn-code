@@ -4,15 +4,24 @@
 // test suite. The fixture is inert data: it pins the verdicts of this
 // prefilter and nothing more.
 //
-// The judge looks at word shapes, not at what a shell would do. It is a
-// prefilter, not a shell parser, and makes no claim of exhaustive shell
-// parsing. A segment whose first word contains = is refused outright —
-// a leading environment assignment changes the execution context.
-// Otherwise it refuses a segment whose first word is an interpreter, a
-// test runner, heavy, or a *-tests.sh / *_test.sh / *.py script; the
-// first-word list also covers the worker settings' deny words (python,
-// python3, pytest, uv run, uv, pip, pip3, heavy, heavy-pool,
-// shellcheck).
+// It is a prefilter, not a sandbox: it judges which command each segment
+// starts, never what that command then does with its arguments.
+//
+// Every command is judged twice, and one refusal is enough:
+//   1. judgeWords on the text with its quotes flattened to spaces and cut
+//      at every separator. This also sees commands written inside quotes.
+//   2. commandWords, a small reader of bash syntax that finds the word the
+//      shell would run in each segment: past shell keywords (if, then, do,
+//      !, ...) and past leading redirections. That word must be plain text.
+//      A quote, a backslash, a variable, a glob or a brace in it is
+//      refused, because the shell would run something other than what is
+//      written. Text the reader cannot follow is refused, never guessed at.
+//
+// A command word is refused when it contains = (a leading environment
+// assignment changes the execution context), or is an interpreter, a
+// package or test runner, heavy, or a *-tests.sh / *_test.sh / *.py script.
+// The list also covers the worker settings' deny words (python, python3,
+// pytest, uv run, uv, pip, pip3, heavy, heavy-pool, shellcheck).
 //
 // Addition beyond the fixture: curl and wget are refused, always — no
 // host allowlist exists yet.
@@ -61,6 +70,7 @@ const WRAPPERS = new Set([
   "bash", "sh", "zsh", "dash", "ksh", "env", "exec", "xargs", "nohup",
   "time", "command", "builtin", "source", ".", "eval", "sudo", "nice", "timeout",
   "export", "unset", "set", "declare", "typeset", "local", "readonly",
+  "coproc",
 ]);
 // The syntax-check exemption (above): three literal tokens and nothing
 // else. The filename is one word of plain path characters, not starting
@@ -74,7 +84,7 @@ const SYNTAX_CHECK = /^(?:bash|sh)[ \t]+-(?:n|nx|xn)[ \t]+[A-Za-z0-9._\/][A-Za-z
 const BAD_EXACT = new Set([
   "python", "pytest", "py.test", "pip", "uv", "uvx",
   "heavy", "heavy-pool", "shellcheck", "unittest",
-  "node", "ruby", "perl", "deno", "bun",
+  "node", "nodejs", "npm", "npx", "php", "ruby", "perl", "deno", "bun",
   "curl", "wget",
 ]);
 
@@ -84,6 +94,166 @@ function badFirst(base) {
   if (base.startsWith("pip") && base.length > 3 && /^\d/.test(base.charAt(3))) return true;
   if (base.endsWith("-tests.sh") || base.endsWith("_test.sh") || base.endsWith(".py")) return true;
   return false;
+}
+
+// Judges one segment by its first word: true means refuse.
+function judgeWords(words) {
+  // A first word containing = is refused outright — a leading environment
+  // assignment changes the execution context, so none is ever skipped.
+  if (words[0].includes("=")) {
+    return true;
+  }
+  const first = words[0];
+  const w = first.slice(first.lastIndexOf("/") + 1); // basename
+  if (WRAPPERS.has(w)) {
+    return true; // wrapper: unsupported, bare or path-qualified
+  }
+  return badFirst(w);
+}
+
+// Shell words that are followed by another command word. time and coproc
+// are not here: they are wrappers, refused whatever follows.
+const KEYWORDS = new Set([
+  "if", "then", "elif", "else", "fi", "while", "until", "do", "done", "esac", "!", "{", "}",
+]);
+// Words that put a command next even in the middle of a segment, as in
+// `function f { cmd`, `if [[ x ]] then cmd` and `for f do cmd`.
+const REOPENS = new Set(["{", "}", "]]"]);
+const LOOP_HEADS = new Set(["for", "select", "case"]);
+// Text the shell runs exactly as written. = is let through to judgeWords.
+const PLAIN = /^(?:\[\[?|[A-Za-z0-9_.\/+:@%,~=-]+)$/;
+const REDIRECT = /&>>|&>|<<<|<>|<&|>>|>&|>\||<|>/y;
+
+// Returns the words of one segment that the shell would look up as commands.
+function commandWordsOf(words) {
+  const found = [];
+  let atCommand = true;
+  let head = "";
+  for (const word of words) {
+    if (atCommand) {
+      if (KEYWORDS.has(word)) continue;
+      found.push(word);
+      head = word;
+      atCommand = false;
+    } else if (REOPENS.has(word) || (LOOP_HEADS.has(head) && (word === "do" || word === "esac"))) {
+      atCommand = true;
+    }
+  }
+  return found;
+}
+
+// Reads the raw command as bash would split it. Returns every command word,
+// as written, or null when the text is not something this reader follows.
+// The caller has already refused backticks and $( in any form.
+function commandWords(text) {
+  const found = [];
+  let words = [];
+  let word = "";
+  let isTarget = false; // the next word is a redirection target
+  let i = 0;
+
+  const endWord = () => {
+    if (word === "") return;
+    if (isTarget) isTarget = false;
+    else words.push(word);
+    word = "";
+  };
+  const endSegment = () => {
+    endWord();
+    isTarget = false;
+    found.push(...commandWordsOf(words));
+    words = [];
+  };
+  // Takes a $ at i, and a whole ${...}; false when it cannot be followed.
+  // $$ is one parameter, so the second $ never starts a $'...'.
+  const takeDollar = () => {
+    const next = text[i + 1];
+    if (next === "[" || next === "\\") return false; // old arithmetic; a joined line
+    if (next !== "{") {
+      const n = next === "$" ? 2 : 1;
+      word += text.slice(i, i + n);
+      i += n;
+      return true;
+    }
+    // A plain ${...} only: no quote, nesting, parenthesis or newline inside,
+    // and not the command forms ${ cmd; } and ${|cmd; }.
+    const m = /^\$\{[A-Za-z0-9_#!@*?$-][^}"'\\\n{(]*\}/.exec(text.slice(i));
+    if (m === null) return false;
+    word += m[0];
+    i += m[0].length;
+    return true;
+  };
+
+  while (i < text.length) {
+    const c = text[i];
+    if (c === "\\") {
+      if (i + 1 >= text.length) return null;
+      if (text[i + 1] !== "\n") word += text.slice(i, i + 2); // else: joined lines
+      i += 2;
+    } else if (c === "'" || (c === "$" && text[i + 1] === "'")) {
+      // In $'...' a backslash escapes the next character, a quote included.
+      const ansi = c === "$";
+      let end = i + (ansi ? 2 : 1);
+      while (end < text.length && text[end] !== "'") end += ansi && text[end] === "\\" ? 2 : 1;
+      if (end >= text.length) return null;
+      word += text.slice(i, end + 1);
+      i = end + 1;
+    } else if (c === '"') {
+      word += c;
+      i += 1;
+      while (i < text.length && text[i] !== '"') {
+        if (text[i] === "$") {
+          if (!takeDollar()) return null;
+        } else {
+          const n = text[i] === "\\" ? 2 : 1;
+          word += text.slice(i, i + n);
+          i += n;
+        }
+      }
+      if (i >= text.length) return null;
+      word += '"';
+      i += 1;
+    } else if (c === "$") {
+      if (!takeDollar()) return null;
+    } else if (c === " " || c === "\t") {
+      endWord();
+      i += 1;
+    } else if (c === "#" && word === "") {
+      if (words.includes("=~")) return null; // may be a pattern, not a comment
+      while (i < text.length && text[i] !== "\n") i += 1;
+    } else if (c === "<" || c === ">" || (c === "&" && text[i + 1] === ">")) {
+      const rest = text.slice(i, i + 3);
+      if (rest[1] === "\\") return null; // an operator split over two lines
+      if (rest.startsWith("<<") && rest !== "<<<") return null; // here-document
+      if (rest[1] === "(") {
+        // <(cmd) or >(cmd): a command of its own.
+        if (rest[2] === "(" || rest[2] === "#") return null;
+        endSegment();
+        i += 2;
+        continue;
+      }
+      if (/^[0-9]+$/.test(word)) word = ""; // a file descriptor, as in 2>
+      endWord();
+      REDIRECT.lastIndex = i;
+      i += REDIRECT.exec(text)[0].length;
+      isTarget = true;
+    } else if (c === "(") {
+      // Arithmetic, extended globs and regex groups have quoting and comment
+      // rules of their own.
+      if (/[(#\\]/.test(text[i + 1] ?? "") || /[?*+@!]$/.test(word)) return null;
+      if (words.includes("=~")) return null;
+      endSegment();
+      i += 1;
+    } else if (c === "\n" || c === ";" || c === "|" || c === "&" || c === ")") {
+      endSegment();
+      i += 1;
+    } else {
+      word += c;
+      i += 1;
+    }
+  }
+  endSegment();
+  return found;
 }
 
 // The string-level judge. judgeBash("") allows: an empty string executes
@@ -117,23 +287,14 @@ export function judgeBash(command) {
     const words = seg.split(/[ \t]+/).filter((w) => w.length > 0);
     if (words.length === 0) continue;
 
-    // The first word decides. A first word containing = is refused
-    // outright — a leading environment assignment changes the execution
-    // context, so no leading assignment is ever skipped.
-    if (words[0].includes("=")) {
-      return { allow: false, reason: REASONS.execute };
-    }
+    if (judgeWords(words)) return { allow: false, reason: REASONS.execute };
+  }
 
-    const first = words[0];
-    const w = first.slice(first.lastIndexOf("/") + 1); // basename
-    if (WRAPPERS.has(w)) {
-      return { allow: false, reason: REASONS.execute }; // wrapper: unsupported, bare or path-qualified
-    }
-
-    // Direct command: judge its first word by basename.
-    if (badFirst(w)) {
-      return { allow: false, reason: REASONS.execute };
-    }
+  // Now the words the shell itself would run.
+  const commands = commandWords(command);
+  if (commands === null) return { allow: false, reason: REASONS.execute };
+  for (const word of commands) {
+    if (!PLAIN.test(word) || judgeWords([word])) return { allow: false, reason: REASONS.execute };
   }
   return { allow: true };
 }
