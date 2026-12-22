@@ -171,6 +171,158 @@ test("the refusal reasons are fixed, bounded strings", () => {
   }
 });
 
+// ---- the command word is judged on what the shell would run. ----
+// Inert synthetic strings: none is ever executed. One test per string.
+
+const J = JSON.stringify;
+const refuses = (label, commands) => {
+  for (const command of commands) {
+    test(`refused, ${label}: ${J(command)}`, () => {
+      const v = judgeToolCall("bash", { command });
+      assert.equal(v.allow, false);
+      assert.equal(v.reason, REASONS.execute);
+    });
+  }
+};
+const allows = (label, commands) => {
+  for (const command of commands) {
+    test(`allowed, ${label}: ${J(command)}`, () => {
+      assert.deepEqual(judgeToolCall("bash", { command }), { allow: true });
+    });
+  }
+};
+
+// Quotes and backslashes vanish before the shell looks the command up.
+const DISGUISED = [
+  "b''ash x.sh",
+  "p''ython3 s.py",
+  'p""ython3 s.py',
+  "p\\ython3 s.py",
+  '"python3" s.py',
+  "'curl' u",
+  "c''url u",
+  "py'thon3' s.py",
+];
+refuses("disguised command word", DISGUISED);
+for (const sep of ["; ", " && ", " | ", " || ", " & ", "\n"]) {
+  refuses("disguised in a later segment", DISGUISED.map((c) => "ls" + sep + c));
+}
+refuses("disguised command word", [
+  "(b''ash x.sh)",
+  "{ b''ash x.sh; }",
+  "pyth\\\non3 s.py",               // backslash-newline joins the two lines
+  "/usr/bin/p''ython3 s.py",
+  "$'python3' s.py",
+  "{bash,x.sh}",                    // brace expansion
+  "/usr/bin/pyth?n3 s.py",          // glob
+  "/bin/[b]ash x.sh",
+]);
+
+refuses("after a shell keyword", [
+  "if true; then python3 x; fi",
+  "if python3 x; then ls; fi",
+  "if false; then ls; elif python3 x; then ls; fi",
+  "if false; then ls; else python3 x; fi",
+  "while python3 x; do ls; done",
+  "until python3 x; do ls; done",
+  "for f in a b; do python3 x; done",
+  "for f do python3 x; done",
+  "if [[ -f x ]] then python3 x; fi",
+  "! python3 x",
+  "! p''ython3 x",
+  "if true; then b''ash x.sh; fi",
+  "if ! python3 x; then ls; fi",
+  "if true; then FOO=1 ls; fi",
+  "time python3 x",
+  "coproc python3 x",
+  "coproc ls",                      // coproc is refused whatever follows
+  "coproc N { p''ython3 x; }",
+  "function f { p''ython3 x; }; f",
+  "f() { p''ython3 x; }; f",
+]);
+
+refuses("after a leading redirection", [
+  ">o python3 x",
+  "> o python3 x",
+  "2>/dev/null python3 x",
+  "2>&1 python3 x",
+  "&>o python3 x",
+  ">>o python3 x",
+  "<i python3 x",
+  "<<<word python3 x",
+  '>"a b" python3 x',
+  ">o 2>&1 b''ash x.sh",
+  "if true; then >o python3 x; fi",
+]);
+
+refuses("variable command word", [
+  "$SHELL x.sh",
+  "$X",
+  "\${X} x",
+  '"$X" x',
+  "pyth\${X}on3 x",
+  "ls; $X x",
+  "if true; then $X x; fi",
+  "! $X x",
+]);
+
+refuses("interpreter or package runner", [
+  "npm test", "npx foo", "nodejs x.js", "php x.php",
+  "/usr/bin/npm test", "ls; npx foo",
+]);
+
+// Text the reader cannot follow is refused, never guessed at. In each of
+// these a naive quote or comment scan would lose the second command.
+refuses("unreadable text", [
+  "ls 'x",
+  'ls "x',
+  "ls \\",
+  "cat <<E\n'\nE\np''ython3 x\ncat <<E\n'\nE",
+  "ls $'a\\''; p''ython3 x; ls ''",
+  "ls \"\${x:-\"'\"}\"; p''ython3 x; ls \"'\"",
+  "(( 1 # )); p''ython3 x",
+  "[[ x =~ (#) ]]; p''ython3 x",
+  "[[ x =~ # ]]; p''ython3 x",
+  "[[ x == @(a #) ]]; p''ython3 x",
+  "ls $\\\n(python3 x)",
+  "ls \${ p''ython3 x; }",
+  "ls \${x:-<(pyth?n3 x)}",
+]);
+refuses("after an escaped or doubled dollar", [
+  "ls \\$'a\\'; p''ython3 x; ls ''",
+  "ls $$'a\\'; p''ython3 x; ls ''",
+]);
+refuses("after a comment", ["ls # it's\np''ython3 x # it's"]);
+
+allows("quotes, variables and separators in arguments", [
+  'grep -rn "a b" docs',
+  "grep -E 'foo|bar' notes.txt",
+  'grep -E "a;b" notes.txt',
+  "grep -n '\"key\"' notes.txt",
+  "echo 'it'\\''s'",
+  'echo "say \\"hi\\""',
+  'cat "$F"',
+  "cat \${F}",
+  "ls a\\ b",
+  "find . -name '*.md' -exec wc -l {} \\;",
+  "git log \\\n  --oneline",
+]);
+allows("keywords, tests and redirections around plain commands", [
+  "if [ -f x ]; then cat x; fi",
+  "if [[ -f x && -f y ]]; then cat x; else ls; fi",
+  "for f in *.md; do wc -l \"$f\"; done",
+  "while read -r l; do echo \"$l\"; done < notes.txt",
+  "! grep -q x notes.txt",
+  "{ ls; cat x; } > out.txt",
+  "ls > out.txt 2>&1",
+  ">out.txt ls",
+  "ls 2>/dev/null | head -5",
+  "ls &>out.txt",
+  "diff <(ls a) <(ls b)",
+  "grep x <<< word",
+  "ls # it's a comment",
+]);
+
 // ---- the extension: real callback through a fake Flynn extension API. ----
 
 // A fake of the Flynn 1.9.2-flynn.1 extension API: it records registration
