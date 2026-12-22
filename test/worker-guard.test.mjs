@@ -32,7 +32,7 @@ const ALL_REASONS = Object.values(REASONS);
 const casesBuffer = readFileSync(new URL("../guard/cases.tsv", import.meta.url));
 assert.equal(
   createHash("sha256").update(casesBuffer).digest("hex"),
-  "7cf088852e618fed5334c91881e80fc70dc6f0a0b5be4bbed456809245880bdc",
+  "e7e37b8e3a494a00bc1a6275ec8a464024266dde492e6f8948769b23a4dcea40",
   "cases.tsv digest changed: re-derive the expectations before trusting this suite"
 );
 
@@ -51,10 +51,10 @@ const rows = casesBuffer
     return { expect, source, command };
   });
 
-assert.equal(rows.length, 58, "cases.tsv row count changed");
+assert.equal(rows.length, 71, "cases.tsv row count changed");
 assert.equal(rows.filter((r) => r.source === "hook").length, 28);
 assert.equal(rows.filter((r) => r.source === "both").length, 23);
-assert.equal(rows.filter((r) => r.source === "guard").length, 7);
+assert.equal(rows.filter((r) => r.source === "guard").length, 20);
 
 // One test per row: the verdict of judgeBash must match the row, and a
 // refusal must carry exactly the one fixed reason.
@@ -293,6 +293,59 @@ refuses("after an escaped or doubled dollar", [
   "ls $$'a\\'; p''ython3 x; ls ''",
 ]);
 refuses("after a comment", ["ls # it's\np''ython3 x # it's"]);
+
+// Another agent would run outside this guard, and flynn can print the user's
+// API key. Every name is listed here, not imported, so that dropping one from
+// the policy fails.
+const AGENT_NAMES = [
+  "flynn", "claude", "codex", "opencode", "cline", "kilo", "kilocode", "cn", "continue",
+  "droid", "hermes", "pi", "omp", "openclaw", "letta", "mastracode", "mcode", "minimax",
+  "mimo", "qodercli", "qoder", "auggie", "acli", "rovodev", "gemini", "aider",
+  "cursor-agent", "goose", "amp", "crush", "qwen", "kimi", "kiro-cli", "copilot", "grok",
+  // other installed names of the same CLIs
+  "opencode-v1", "opencode-v2", "hermes-agent", "hermes-acp", "kimi-cli", "kimi-legacy",
+];
+for (const name of AGENT_NAMES) {
+  refuses("agent CLI", [
+    name,
+    `/opt/x/bin/${name} hi`,
+    `ls; ${name} hi`,
+    `if true; then ${name} hi; fi`,
+  ]);
+}
+refuses("agent CLI subcommand or position", [
+  "flynn --version",
+  "flynn auth",
+  "flynn auth print-api-key | cat",
+  "flynn launch claude",
+  "~/.local/bin/flynn auth print-api-key",
+  "./flynn auth print-api-key",
+  "acli rovodev run hi",
+  "ls && claude -p hi",
+  "ls | codex exec hi",
+  "ls\nflynn auth print-api-key",
+  "! codex exec hi",
+  ">o flynn auth print-api-key",
+  "(claude -p hi)",
+  "function f { flynn auth print-api-key; }; f",
+  "cat <(flynn auth print-api-key)",
+]);
+// macOS file systems usually ignore case, so FLYNN starts flynn there.
+refuses("command word in another case", [
+  "FLYNN auth print-api-key",
+  "/usr/local/bin/Claude -p hi",
+  "Env flynn auth print-api-key",
+  "BASH x.sh",
+  "Python3 x",
+]);
+allows("agent names that are not the command word", [
+  "grep -rn flynn docs",
+  "cat .claude/notes.md",
+  "ls codex pi goose",
+  "git log --oneline --grep=claude",
+  "find . -name 'flynn*'",
+  "./flynn-notes",
+]);
 
 allows("quotes, variables and separators in arguments", [
   'grep -rn "a b" docs',
@@ -541,6 +594,14 @@ assertMutantCaught(
   (src) => src.replace("if (BAD_EXACT.has(base)) return true;", "if (false) return true;"),
   "node --version",
   "badFirst no longer sees the exact deny words"
+);
+
+// M7 — the agent CLI list is disabled.
+assertMutantCaught(
+  "M7: agent CLI list disabled",
+  (src) => src.replace("if (AGENT_CLIS.has(base)) return true;", "if (false) return true;"),
+  "flynn auth print-api-key",
+  "a worker could print the key or start an unguarded agent"
 );
 
 // M2 — fail-closed removed: a judging error becomes an ALLOW.
