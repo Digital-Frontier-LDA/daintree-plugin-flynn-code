@@ -16,7 +16,7 @@ The five packaged files of version 0.2.0:
 |---|---|
 | `plugin.json` | `8a0c82b464a862bd8dbb845cc768ea20ab8e2f802b5d81b26c2e25adcc5113a6` |
 | `LICENSE` | `8ce1e2bc6429e5aaace8b732b08a5afcd622c2fc1c350410ecad7a1b5ee80aac` |
-| `README.md` | `a92b94d80e53b1a6e63b95f883c10d4442c837f3b3be5823fdf9a5e1a2425bdf` |
+| `README.md` | `656e2f410905de2fa6d1ead5df363eaec91ec1de399d5372841dc24a26b8ea23` |
 | `icons/flynn.svg` | `c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4` |
 | `skills/operating-flynn.md` | `4d6e7ad02f2a5a521119394fc27b225fe2261b564126cb37625f0f089e07961a` |
 
@@ -24,7 +24,7 @@ Two packers build these files into an archive. The bytes differ, so the digests 
 
 | Packer | Used for | Archive SHA-256 |
 |---|---|---|
-| `tools/bundle.mjs` in this repository, uncompressed (STORE) zip | Reference build only | `e967373c7d133d7875341a0f6c644715501cfa895d845eddfd33ea51e8233492` |
+| `tools/bundle.mjs` in this repository, uncompressed (STORE) zip | Reference build only | `5dfeb27079d7bfe51f3bb609e2fdde9539242033c759b6385aad5443f54c27c0` |
 | The release factory's packer, `tools/dntr_pack.py` in the catalog repository, compressed (DEFLATE) zip | The released `.dntr` | None yet. The catalog `sha256` will come from this build |
 
 Never compare the released file or the catalog `sha256` with the reference digest.
@@ -37,7 +37,7 @@ Never compare the released file or the catalog `sha256` with the reference diges
 
 ## Registration and session behavior
 
-At 2026-12-17 18:51:39 UTC, Daintree 0.54.0 accepted the 0.1.0 manifest in user scope with zero errors and zero warnings. SHA-256 `1a952bc23eebaa6ecfe2e43e0c8ff58525630530eca6fbcce58be2fca3f164a7`. Checked the plugin ID, engine floor, pinned schema, sole `agent:register` capability, executable, arguments, resume and prompt forms, local icon and skill, path types, ignore rules and fixture structure. No reload or installation took place. The 0.2.0 manifest changes the version and `resume.args`. SHA-256 `8a0c82b464a862bd8dbb845cc768ea20ab8e2f802b5d81b26c2e25adcc5113a6`. Its `$schema` is pinned to Daintree commit `65dbea3a`, which is tagged v0.54.0. It has zero violations against that v0.54.0 schema and against the separate v0.55.0 schema. The Daintree SDK 0.2.0 validator accepted the earlier 0.2.0 manifest at `9e3fadb` (SHA-256 `7f7fca8742e69b25b018cc7f77c569656ae2c2be840d438dd29ceeb75353b9fc`) in the [P8 run](#p8-runs). It has not yet run on the current manifest, which differs only in `resume.args`.
+At 2026-12-17 18:51:39 UTC, Daintree 0.54.0 accepted the 0.1.0 manifest in user scope with zero errors and zero warnings. SHA-256 `1a952bc23eebaa6ecfe2e43e0c8ff58525630530eca6fbcce58be2fca3f164a7`. Checked the plugin ID, engine floor, pinned schema, sole `agent:register` capability, executable, arguments, resume and prompt forms, local icon and skill, path types, ignore rules and fixture structure. No reload or installation took place. The 0.2.0 manifest changes the version and `resume.args`. SHA-256 `8a0c82b464a862bd8dbb845cc768ea20ab8e2f802b5d81b26c2e25adcc5113a6`. Its `$schema` is pinned to Daintree commit `65dbea3a`, which is tagged v0.54.0. It has zero violations against that v0.54.0 schema and against the separate v0.55.0 schema. The Daintree SDK 0.2.0 validator accepted the earlier 0.2.0 manifest at `9e3fadb` (SHA-256 `7f7fca8742e69b25b018cc7f77c569656ae2c2be840d438dd29ceeb75353b9fc`) in the [P8 run](#p8-runs). It accepted the current manifest, which differs only in `resume.args`, in the P8 runs at `13d0cee` and `aecaf17`. P8 must run again at the new head.
 
 The base arguments select `--tui-mode regular`. Fresh launches may assign one `--session-id`. A caller must never add `--continue`, `--session` or `--resume` to that assignment. Resume uses the same `--session-id` and the pane's assigned ID, as the [host documentation](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/docs/plugins/contribution-points.md?plain=1#L2408) recommends for a flag that opens or creates a session. The CLI opens the current directory's session with that ID. If there is none, it prints a warning and creates one, so a pane that never saved a session still reopens. `--session` would exit with status 1 for that pane. A resume that finds no session therefore starts empty instead of failing. `--continue` selects the latest eligible session. Require saved, verified flags and a matching session on resume. Hold when the prior flags or profile cannot be established.
 
@@ -90,7 +90,7 @@ The CLI collects extension load and flag errors before session creation. The blo
 | External file | SHA-256 |
 |---|---|
 | `guard/flynn-worker-guard.ts` | `980f9babb83b86f94587cd8e8cbcbfce68ec4588c912a61abdb2b67e13959dfc` |
-| `guard/policy.mjs` | `865e678910ba993cf5d8e49deceb9d13c06ade0bfcfa9edff4c3c6d1c17150b1` |
+| `guard/policy.mjs` | `9b055edba78cbed8ca25a0e3c3740d4a02cce28a8cf8fd71f1111b10eb942289` |
 
 Keep the pair together, outside the five-file archive, and verify both as regular files at mode 0444. The built-in Flynn provider uses `https://api.flynn.digitalfrontier.so/v1`. It prefers a stored credential over runtime resolution. Require a fresh private home and `FLYNN_CODING_AGENT_DIR` with no existing login. Allow only an approved origin- and model-scoped host helper. Restrict the active model to `flynn/qwen3.8-27b-thinking` at high with no fallback or secondary model. Verify the effective request, model, tools and missing-key behavior.
 
@@ -129,7 +129,8 @@ P8 is the offline Linux run of the full `node --test` suite on two clean copies 
 |---|---|
 | `9e3fadb3480104702f5a0b97cd8fa53369d5085d` | 411 of 411 passed in both copies, 0 skipped. Details below |
 | `13d0cee`, which adds the `P8_JQ` mechanism and the `resume.args` change | **PASS.** heavy-pool-h4i-2, run `20261221T235327-Jonathans-MacBook-Pro-60841`, 2026-12-21T23:53Z: two clean copies, 411 of 411 each, 0 failed, 0 skipped, clones not edited (`P8_JQ=/opt/heavy-pool-tools/jq/jq`, jq 1.8.2); Node v22.23.4; SDK 0.2.0 index `503bd94d…b096`, dist `0a8ded82…8ceb`; hook `1da32ec5…e099` unchanged. The commit that adds this row changes only this file, which no test reads and the plugin archive does not contain. |
-| `ef8d136e1f4d16804bda20694d8d69f0554cca32`, the CodeRabbit fixes in the guard, close gate, version check, `.dntrignore` and README, plus the commit on top of it that adds this row | **Not run. P8 must be re-run at the new head**, because the guard, tools, tests and packaged README changed. The PASS at `13d0cee` does not cover it. The suite now has 466 tests; on macOS 460 pass and the 6 that need Linux, the hook or the SDK fail |
+| `ef8d136e1f4d16804bda20694d8d69f0554cca32`, the CodeRabbit fixes in the guard, close gate, version check, `.dntrignore` and README, plus the commit on top of it that adds this row | **PASS** at `aecaf17b401f75f3912a825358606ebdd5ce01aa`, that commit on top. heavy-pool-h4i-2, run `20261222T060737-Jonathans-MacBook-Pro-55027`, 2026-12-22T06:08Z: two clean copies, 466 of 466 each, 0 failed, 0 skipped, clones not edited; Node v22.23.4; same SDK, hook and jq as the row above |
+| `6c2b4e7f04703acfba16d9688833b153da686803`, the guard's command-word fix, its tests and both READMEs, plus the commit on top of it that adds this row | **Not run. P8 must run at the new head**, because the guard, tests and packaged README changed. The PASS at `aecaf17` does not cover it. The suite now has 615 tests; on macOS 609 pass and the 6 that need Linux, the hook or the SDK fail |
 
 The run at `9e3fadb`, 2026-12-21:
 
@@ -156,7 +157,7 @@ Without `P8_JQ` the test uses the first jq on PATH, and it fails if there is non
 
 2. Supply `P8_SDK_DIR` and `P8_SDK_INDEX_SHA256` from an independently verified, read-only SDK 0.2.0 build of Daintree `65dbea3a71e9cf6dc4f312cea5387f400000689e`. Check the dependency tree and root lock digest `55216a84521f206189103ba66c663ce33d1932ae922211a209ee09fe8ee9d40e` externally. A locally computed entrypoint hash alone is insufficient. Verify user acceptance and project refusal.
 
-3. On the exact commit run `node --test` twice on independent clean exports. Report run IDs and counts. Require zero skips, failures and cancellations. In test/worker-guard.test.mjs check that M1 catches loss of the deny list, M2 loss of error refusal, M3 loss of tool allowlisting, M4 loss of wrapper handling and M6 loss of assignment refusal. Check each close refusal and every positive path. The current head has no such run yet. See [P8 runs](#p8-runs).
+3. On the exact commit run `node --test` twice on independent clean exports. Report run IDs and counts. Require zero skips, failures and cancellations. In test/worker-guard.test.mjs check that M1 catches loss of the deny list, M2 loss of error refusal, M3 loss of tool allowlisting, M4 loss of wrapper handling and M6 loss of assignment refusal. Check each close refusal and every positive path. P8 must run at the new head: the last pass, at `aecaf17`, does not cover it. See [P8 runs](#p8-runs).
 
 4. Verify SDK package selection in dry-run mode. Compare two independent outputs of the reference packer, `node tools/bundle.mjs pack .`, redirected into private scratch. Require the exact five members, matching bytes and SHA-256. Commit the verified SHA256SUMS at the eventual release revision and run `node tools/bundle.mjs verify . SHA256SUMS` on that revision. This checks the reference build only. The release factory checks the released `.dntr` against the merged files.
 
