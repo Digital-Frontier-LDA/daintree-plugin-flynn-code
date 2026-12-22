@@ -50,7 +50,8 @@ import { crc32 } from 'node:zlib';
 export class BundleError extends Error {}
 
 const NAME_RE = /^digitalfrontier\.[a-z0-9][a-z0-9-]*$/;
-const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+// Strict SemVer 2.0.0: no leading zeroes in numeric identifiers, no empty identifiers.
+const SEMVER_RE = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const BARE_BIN_RE = /^[a-z0-9][a-z0-9._+-]*$/i;
 const ONLY_CAPABILITY = 'agent:register';
 const DOS_DATE = 0x0021; // 1980-01-01

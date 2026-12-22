@@ -151,6 +151,14 @@ test('manifest checks: name, semver, sole capability, no main, one agent + one s
   }
 });
 
+test('version is strict SemVer 2.0.0', async () => {
+  const pack = async (version) => packPlugin(await makePlugin('semver-case', { ...MANIFEST, version }));
+  for (const version of ['01.2.3', '1.02.3', '1.2.03', '1.2.3-01', '1.2.3-a.01', '1.2.3-..', '1.2.3-', '1.2.3-a..b', '1.2.3-a.', '1.2.3+', '1.2.3+a..b', '1.2.3+.', 'v1.2.3', '1.2.3\n'])
+    await assert.rejects(pack(version), (e) => e instanceof BundleError && /semver/.test(e.message), version);
+  for (const version of ['0.0.0', '0.2.0', '10.20.30', '1.2.3-0', '1.2.3-alpha.1', '1.2.3-0a.x-y', '1.2.3--1', '1.2.3+001.sha-5', '1.2.3-rc.1+build.01'])
+    assert.equal((await pack(version)).assetName, `digitalfrontier.sample-${version}.dntr`);
+});
+
 test('rejects symlinks: a file, a directory component, and the plugin root itself', async () => {
   const real = await makePlugin('link-real', MANIFEST, { remove: ['LICENSE'] });
   await writeFile(mk('shared-license'), 'MIT License\n');
