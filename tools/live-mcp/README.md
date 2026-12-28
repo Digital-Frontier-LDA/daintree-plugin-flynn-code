@@ -34,8 +34,8 @@ proves the agent can use it. Afterward the session must report the chosen
 trust state. Yes must yield an echo. No must yield either an echo or an
 explicit absent result from the model's tool lookup. A missing prompt,
 unknown result or timeout fails. Each project contains a made-up note in
-`AGENTS.md`, and the informational `notTrustedNotice` flag records whether
-Flynn showed the notice about skipping that file after the answer.
+`AGENTS.md`, and the informational `notice` field records which notice about
+skipping that file the whole recording shows: `chose-not`, `nobody-yet` or `none`.
 Raw frames stay in temporary storage.
 
 ## Standalone print cases

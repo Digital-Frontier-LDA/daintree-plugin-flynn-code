@@ -357,17 +357,12 @@ async function interactive(test, Terminal) {
 
   let before;
   let sent = false;
-  let notTrustedNotice = false;
   let quit = false;
   let screen = "";
   const session = () => readFileSync(env.TEST_SESSION_LOG, "utf8").trim();
   const code = await record(dir, project, env, command, async child => {
     const terminal = new Terminal({ cols: 80, rows: 24, allowProposedApi: true });
-    child.stdout.on("data", chunk => terminal.write(chunk, () => {
-      if (answer && sent && !notTrustedNotice) {
-        notTrustedNotice = snapshot(terminal).includes("Not used, because nobody trusted this folder yet: AGENTS.md");
-      }
-    }));
+    child.stdout.on("data", chunk => terminal.write(chunk));
     child.stdin.on("error", () => {}); // A process can exit between polling and writing.
     try {
       while (child.exitCode === null && child.signalCode === null) {
@@ -429,6 +424,9 @@ async function interactive(test, Terminal) {
     && (screen.includes("parent berry " + status) || terminal.includes("parent berry " + status));
   const answered = listed && calls === 1 && events.indexOf("list") < events.indexOf("call") && finished("answered");
   const absent = calls === 0 && finished("absent");
+  // Informational: which skipped-file notice the whole recording shows.
+  const notice = terminal.includes("Not used, because you chose not to trust this folder: AGENTS.md") ? "chose-not"
+    : terminal.includes("Not used, because nobody trusted this folder yet: AGENTS.md") ? "nobody-yet" : "none";
   let ok = code === 0 && quit && !events.includes("unauthorized") && !events.includes("invalid");
   if (answer) {
     ok &&= sent && split >= 0 && state === (answer === "yes" ? "trusted" : "untrusted")
@@ -441,7 +439,7 @@ async function interactive(test, Terminal) {
   const detail = [
     name, `exit=${code}`, `extension=${extension}`,
     ...(answer ? [`before ${before ?? "prompt-not-observed"}`, `after state=${state}`,
-      `notTrustedNotice=${notTrustedNotice}`] : []),
+      `notice=${notice}`] : []),
     ...(name === "restart" ? [`resumed=${resumed}`] : []),
     `listed=${after.includes("list")}`, `calls=${calls}`, `connections=${stats.connections}`,
     `tool=${answered ? "answered" : absent ? "absent" : "unknown"}`,

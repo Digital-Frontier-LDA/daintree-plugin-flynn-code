@@ -129,11 +129,11 @@ PASS Daintree commands
 PASS launch exit=0 extension=true listed=true calls=1 connections=3 tool=answered
 PASS off exit=0 extension=false listed=false calls=0 connections=0 tool=absent
 PASS restart exit=0 extension=true resumed=true listed=true calls=1 connections=3 tool=answered
-PASS trust-yes exit=0 extension=true before screen="Trust project folder?" choices=Trust,Trust parent folder,Trust (this session only),Do not trust,Do not trust (this session only) toolOnScreen=false listed=false calls=0 connections=0 after state=trusted notTrustedNotice=false listed=true calls=1 connections=3 tool=answered
-PASS trust-no exit=0 extension=true before screen="Trust project folder?" choices=Trust,Trust parent folder,Trust (this session only),Do not trust,Do not trust (this session only) toolOnScreen=false listed=false calls=0 connections=0 after state=untrusted notTrustedNotice=false listed=true calls=1 connections=3 tool=answered
+PASS trust-yes exit=0 extension=true before screen="Trust project folder?" choices=Trust,Trust parent folder,Trust (this session only),Do not trust,Do not trust (this session only) toolOnScreen=false listed=false calls=0 connections=0 after state=trusted notice=none listed=true calls=1 connections=3 tool=answered
+PASS trust-no exit=0 extension=true before screen="Trust project folder?" choices=Trust,Trust parent folder,Trust (this session only),Do not trust,Do not trust (this session only) toolOnScreen=false listed=false calls=0 connections=0 after state=untrusted notice=chose-not listed=true calls=1 connections=3 tool=answered
 ```
 
-After "Do not trust", Daintree's tools are still listed and called, as the README warns. The harness did not detect the notice "Not used, because nobody trusted this folder yet: AGENTS.md" in either trust case (`notTrustedNotice=false`). It only scans the visible screen after the answer, so this is not proof that the notice never appears.
+After "Do not trust", Daintree's tools are still listed and called, as the README warns. The recording after "Do not trust" shows "Not used, because you chose not to trust this folder: AGENTS.md. Use …"; after "Trust" there is no such notice. (The run above printed an older field that looked for the wording used when nobody answered; the `notice` values here are read from the kept recordings.)
 
 The published Flynn Code 1.11.1-flynn.2 refuses Daintree's own launch command cleanly: it prints `Error: Unknown option: -msg`, exits with code 1 and starts nothing.
 
