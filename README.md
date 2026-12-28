@@ -47,9 +47,11 @@ Flynn Code saves the key it uses. The plugin does not read or store it.
 
 Opening prompts require Flynn Code **[minimum version to be confirmed]** or later, and older versions stop with `Error: Unknown option: -msg` while reading arguments, before checking project trust, loading extensions, reading prompt files or starting the task.
 
-In **Project settings → General → Agent integrations**, choose **Core** or **Full** to enable the Daintree MCP server, or **Off** to disable it. The change applies to new panes.
+First enable Daintree’s MCP server in **Settings → MCP server**. Without it, **Core** and **Full** have no effect. Then choose **Core** or **Full** in **Project settings → General → Agent integrations** to give Flynn Code access to Daintree’s own tools.
 
-When enabled, Daintree loads a temporary extension for the pane. Daintree passes the server key only through the pane’s environment. The command line and extension file contain no key. To turn off MCP for a launch, add Flynn Code’s `--no-mcp` flag. This disables all MCP servers for that run.
+At launch, Daintree loads a temporary extension to register its MCP server with Flynn Code. The same extension also registers the MCP servers of other loaded plugins with agent access in the project. As long as Daintree’s MCP server is enabled, those plugin servers are available even when **Agent integrations** is **Off**. Manage access in **Project settings → Plugins → Agent tools**. Changes apply to new panes.
+
+Daintree passes each server key only through the pane’s environment. The command line and extension file contain no keys. To disable all MCP servers for one launch, add Flynn Code’s `--no-mcp` flag.
 
 In ultra mode, subagents can use the Daintree server too, with the same rights as the pane that started them.
 
