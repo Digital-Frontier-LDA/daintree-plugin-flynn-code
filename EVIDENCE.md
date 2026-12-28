@@ -119,7 +119,7 @@ PASS (f) planted leak detected by (e) exit=0 listed=true calls=1
 
 ## Live MCP probe with Daintree's own commands (Linux)
 
-- Harness head — 7830dda7a4380b0a1f718cdd05a4a29292c7a3cf
+- Harness head — 1b07607d8366e5772ce8ba6ccd05a50efca3a5fb
 - Daintree — v0.55.0 (19d3394aeca1f4ed764d5ac771f38419fbf88b1f), its own plugin install and launch code
 - Flynn Code — flynn-code aa0fb8f1, unreleased (a test package that knows `-msg`, checked by its sha512)
 
@@ -133,7 +133,7 @@ PASS trust-yes exit=0 extension=true before screen="Trust project folder?" choic
 PASS trust-no exit=0 extension=true before screen="Trust project folder?" choices=Trust,Trust parent folder,Trust (this session only),Do not trust,Do not trust (this session only) toolOnScreen=false listed=false calls=0 connections=0 after state=untrusted notice=chose-not listed=true calls=1 connections=3 tool=answered
 ```
 
-After "Do not trust", Daintree's tools are still listed and called, as the README warns. The recording after "Do not trust" shows "Not used, because you chose not to trust this folder: AGENTS.md. Use …"; after "Trust" there is no such notice. (The run above printed an older field that looked for the wording used when nobody answered; the `notice` values here are read from the kept recordings.)
+After "Do not trust", Daintree's tools are still listed and called, as the README warns. The recording after "Do not trust" shows "Not used, because you chose not to trust this folder: AGENTS.md. Use …"; after "Trust" there is no such notice.
 
 The published Flynn Code 1.11.1-flynn.2 refuses Daintree's own launch command cleanly: it prints `Error: Unknown option: -msg`, exits with code 1 and starts nothing.
 
