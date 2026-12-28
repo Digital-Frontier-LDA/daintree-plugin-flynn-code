@@ -344,6 +344,10 @@ function describePrompt(screen, events, stats) {
   ].join(" ");
 }
 
+function normalizeNotice(text) {
+  return stripVTControlCharacters(text).replace(/\s+/g, " ").trim();
+}
+
 async function interactive(test, Terminal) {
   const { name, dir, base, project, env, answer, events, log, stats } = test;
   guardHome(base, env, project);
@@ -355,6 +359,7 @@ async function interactive(test, Terminal) {
     env.DAINTREE_MCP_URL = `http://127.0.0.1:${env.TEST_MCP_PORT}/mcp`;
   }
 
+  const afterAnswer = [];
   let before;
   let sent = false;
   let quit = false;
@@ -393,6 +398,8 @@ async function interactive(test, Terminal) {
           log("answer");
           child.stdin.write("\r");
           sent = true;
+          // Keep all subsequent PTY output, even if a redraw erases the notice.
+          child.stdout.on("data", chunk => afterAnswer.push(chunk));
         }
         if (name === "restart" && !sent && session()) {
           await delay(800);
@@ -424,12 +431,15 @@ async function interactive(test, Terminal) {
     && (screen.includes("parent berry " + status) || terminal.includes("parent berry " + status));
   const answered = listed && calls === 1 && events.indexOf("list") < events.indexOf("call") && finished("answered");
   const absent = calls === 0 && finished("absent");
-  // Informational: which skipped-file notice the whole recording shows.
-  const notice = terminal.includes("Not used, because you chose not to trust this folder: AGENTS.md") ? "chose-not"
-    : terminal.includes("Not used, because nobody trusted this folder yet: AGENTS.md") ? "nobody-yet" : "none";
+  let notice = "none";
   let ok = code === 0 && quit && !events.includes("unauthorized") && !events.includes("invalid");
   if (answer) {
+    const output = normalizeNotice(Buffer.concat(afterAnswer).toString("utf8"));
+    const contains = text => output.includes(normalizeNotice(text));
+    if (contains("Not used, because you chose not to trust this folder: AGENTS.md")) notice = "chose-not";
+    else if (contains("Not used, because nobody trusted this folder yet: AGENTS.md")) notice = "nobody-yet";
     ok &&= sent && split >= 0 && state === (answer === "yes" ? "trusted" : "untrusted")
+      && (answer === "no" ? notice === "chose-not" : !contains("Not used, because"))
       && (answered || (answer === "no" && absent));
   } else if (name === "off") {
     ok &&= !extension && absent && stats.connections === 0 && !listed;

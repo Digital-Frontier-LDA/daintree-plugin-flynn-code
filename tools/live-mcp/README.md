@@ -34,8 +34,10 @@ proves the agent can use it. Afterward the session must report the chosen
 trust state. Yes must yield an echo. No must yield either an echo or an
 explicit absent result from the model's tool lookup. A missing prompt,
 unknown result or timeout fails. Each project contains a made-up note in
-`AGENTS.md`, and the informational `notice` field records which notice about
-skipping that file the whole recording shows: `chose-not`, `nobody-yet` or `none`.
+`AGENTS.md`, and the `notice` field reports `chose-not`, `nobody-yet` or `none`.
+The harness checks all output after the answer, requiring the `chose-not`
+notice for `AGENTS.md` after `Do not trust` and failing on any `Not used, because`
+notice after `Trust`.
 Raw frames stay in temporary storage.
 
 ## Standalone print cases

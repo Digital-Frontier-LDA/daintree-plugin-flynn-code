@@ -119,23 +119,23 @@ PASS (f) planted leak detected by (e) exit=0 listed=true calls=1
 
 ## Live MCP probe with Daintree's own commands (Linux)
 
-- Harness head — 1b07607d8366e5772ce8ba6ccd05a50efca3a5fb
-- Daintree — v0.55.0 (19d3394aeca1f4ed764d5ac771f38419fbf88b1f), its own plugin install and launch code
-- Flynn Code — flynn-code aa0fb8f1, unreleased (a test package that knows `-msg`, checked by its sha512)
+- Harness head — pending
+- Daintree — v0.55.0, its own plugin install and launch code
+- Flynn Code — an unreleased test build of Flynn Code that knows `-msg`, checked by its sha512
 
 ```text
-PASS Daintree install
-PASS Daintree commands
-PASS launch exit=0 extension=true listed=true calls=1 connections=3 tool=answered
-PASS off exit=0 extension=false listed=false calls=0 connections=0 tool=absent
-PASS restart exit=0 extension=true resumed=true listed=true calls=1 connections=3 tool=answered
-PASS trust-yes exit=0 extension=true before screen="Trust project folder?" choices=Trust,Trust parent folder,Trust (this session only),Do not trust,Do not trust (this session only) toolOnScreen=false listed=false calls=0 connections=0 after state=trusted notice=none listed=true calls=1 connections=3 tool=answered
-PASS trust-no exit=0 extension=true before screen="Trust project folder?" choices=Trust,Trust parent folder,Trust (this session only),Do not trust,Do not trust (this session only) toolOnScreen=false listed=false calls=0 connections=0 after state=untrusted notice=chose-not listed=true calls=1 connections=3 tool=answered
+<paste the run lines here>
 ```
 
-After "Do not trust", Daintree's tools are still listed and called, as the README warns. The recording after "Do not trust" shows "Not used, because you chose not to trust this folder: AGENTS.md. Use …"; after "Trust" there is no such notice.
+After "Do not trust", Daintree's tools are still listed and called, as the README warns.
 
-The published Flynn Code 1.11.1-flynn.2 refuses Daintree's own launch command cleanly: it prints `Error: Unknown option: -msg`, exits with code 1 and starts nothing.
+With the published Flynn Code 1.11.1-flynn.2, Daintree's own launch command ends at once:
+
+```text
+<paste the 1.11.1-flynn.2 lines here>
+```
+
+Its recorded screen shows `Error: Unknown option: -msg`.
 
 ## Detection and guard controls
 
