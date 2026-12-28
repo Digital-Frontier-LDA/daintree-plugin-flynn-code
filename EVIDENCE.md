@@ -102,13 +102,19 @@ The [project runtime check](https://github.com/daintreehq/daintree/blob/65dbea3a
 
 ## Live MCP probe (Linux, no Daintree)
 
-- Harness head (commit SHA) — pending
-- Flynn Code version — pending
+- Harness head (commit SHA) — c3537cb2e7cb3eb711ecc680cc3397bea7d78544
+- Flynn Code version — 1.11.1-flynn.2 (npm, integrity sha512-tnWAlJAR3TVjUxmHcz9OO1lMaEz+toPIFalHyfQfyxWGehTJI7eM2u5gLLGSx5t8/NKuF0pBezLngmdoq/t+fw==, installed with --ignore-scripts)
 
 Summary lines from the [probe](tools/live-mcp/README.md) (`summary.txt`)
 
 ```text
-<paste all seven summary lines here>
+PASS (a) listed and answered exit=0 listed=true calls=1
+PASS (b) explicit refusal (--no-approve) exit=0 listed=true calls=1 trustPrompt=false untrustedBeforeContact=true connections=3
+PASS (b) never trusted (no override) exit=0 listed=true calls=1 trustPrompt=false untrustedBeforeContact=true connections=3
+PASS (c) ultra subagent exit=0 listed=true calls=1 child answered
+PASS (d) --no-mcp exit=0 listed=false calls=0 connections=0
+PASS (e) argv and files samples=112 argvClean=true hits=0
+PASS (f) planted leak detected by (e) exit=0 listed=true calls=1
 ```
 
 ## Detection and guard controls
