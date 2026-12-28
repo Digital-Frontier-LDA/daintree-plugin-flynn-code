@@ -37,7 +37,7 @@ Flynn Code saves the key it uses. The plugin does not read or store it.
 |---|---|
 | Finding the CLI | `flynn` on PATH, the npm package, or `~/.local/bin/flynn` (`%USERPROFILE%\.local\bin\flynn.exe` on Windows) |
 | Launch | `flynn --tui-mode regular`, so Flynn Code runs in the normal terminal view |
-| Opening prompt | Both modes pass the text as one literal argument to `-msg`, even when it starts with `-` or `@`. For a one-shot run in a terminal, add `--print` separately. |
+| Opening prompt | Both modes pass the text as one literal argument to `-msg`, even when it starts with `-` or `@`. For headless launches, Daintree adds `--print` before `-msg` so Flynn Code runs in print mode and exits after the reply. |
 | Working state | The `Working` line Flynn Code draws in its input border |
 | Resume | Daintree assigns a session ID at launch and reopens the pane with the same `--session-id`. Flynn Code opens that session, or starts an empty one under the same ID if nothing was saved. `--continue` opens the latest session in the directory |
 | Skill | `operating-flynn`, which tells other agents how to run Flynn Code |

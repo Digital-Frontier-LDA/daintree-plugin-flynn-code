@@ -264,9 +264,11 @@ function extractId(argv, flag) {
 // ---- real manifest arrays ------------------------------------------------------
 
 t(() => {
-  for (const form of [agent.initialPromptForm.interactive, agent.initialPromptForm.headless]) {
-    assert.deepEqual(form.args, ["-msg", "{prompt}"]);
-  }
+  assert.deepEqual(agent.initialPromptForm.interactive, { args: ["-msg", "{prompt}"] });
+  assert.deepEqual(agent.initialPromptForm.headless, {
+    args: ["--print", "-msg", "{prompt}"],
+    caveat: "exits-after-reply",
+  });
 });
 
 // ---- the regression ordering is detected and rejected --------------------------
@@ -294,24 +296,27 @@ t(() => {
 // ---- safe inline placement ------------------------------------------------------
 
 t(() => {
-  const expect = [
-    "--tui-mode", "regular",
-    "-msg", PROMPT,
+  const expectedFlags = [
     "--provider", INTENDED.provider,
     "--model", INTENDED.model,
     "--thinking", INTENDED.thinking,
     "--no-tools",
   ];
-  for (const form of [agent.initialPromptForm.interactive, agent.initialPromptForm.headless]) {
+  for (const [form, modeArgs] of [
+    [agent.initialPromptForm.interactive, []],
+    [agent.initialPromptForm.headless, ["--print"]],
+  ]) {
     const rec = makeRecorder();
     const res = safeInline(rec, form, DUMMY_FLAGS, PROMPT);
     assert.equal(res.ok, true);
     assert.equal(res.code, 0);
     assert.equal(rec.argvs.length, 1);
-    assert.deepEqual(rec.argvs[0], expect);
+    assert.deepEqual(rec.argvs[0], [
+      "--tui-mode", "regular", ...modeArgs, "-msg", PROMPT, ...expectedFlags,
+    ]);
     const { options, messageTokens } = parseArgv(rec.argvs[0]);
     assert.deepEqual(messageTokens, [PROMPT]);
-    assert.deepEqual(options, [...agent.args, ...DUMMY_FLAGS]);
+    assert.deepEqual(options, [...agent.args, ...modeArgs, ...DUMMY_FLAGS]);
     const literal = makeRecorder();
     assert.equal(safeInline(literal, form, DUMMY_FLAGS, "--").ok, true);
     assert.deepEqual(parseArgv(literal.argvs[0]).messageTokens, ["--"]);
@@ -444,7 +449,7 @@ t(() => {
 });
 
 t(() => {
-  // A caller can request a one-shot reply separately.
+  // A trailing --print yields the same options as the headless prompt form.
   const argv = [
     "--tui-mode", "regular",
     "-msg", PROMPT,
@@ -466,7 +471,7 @@ t(() => {
   assert.equal(res2.ok, true);
   const canonOptions = parseArgv(rec2.argvs[0]).options;
   assert.deepEqual(options, [...agent.args, "--print", ...DUMMY_FLAGS]);
-  assert.deepEqual(canonOptions, [...agent.args, ...DUMMY_FLAGS]);
+  assert.deepEqual(canonOptions, options);
 });
 
 // ---- fresh launch and session resume ------------------------------------------------

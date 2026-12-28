@@ -22,7 +22,7 @@ flynn --print -msg 'Summarize this repository'
 flynn --list-models
 ```
 
-`-msg` takes the next argument as literal text, including a leading `-` or `@`. For a one-shot task in a terminal, add `--print` to exit after the reply.
+`-msg` takes the next argument as literal text, including a leading `-` or `@`. For a headless launch with an opening prompt, Daintree uses `--print -msg` as in the second example. Flynn Code runs in print mode and exits after the reply.
 
 ## Resume
 

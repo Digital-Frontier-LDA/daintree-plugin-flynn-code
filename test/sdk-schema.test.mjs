@@ -373,7 +373,11 @@ for (const mode of ["interactive", "headless"]) {
   const defaults = ["flynn", "--tui-mode", "regular"];
   const trailing = ["--model", "example", "--extension", "pane extension.ts"];
   test(`launchMcp ${mode} leaves caller and extension flags after one literal prompt`, () => {
-    assert.deepEqual(flynn.initialPromptForm[mode].args, ["-msg", "{prompt}"]);
+    const promptFlags = mode === "headless" ? ["--print", "-msg"] : ["-msg"];
+    assert.deepEqual(flynn.initialPromptForm[mode].args, [...promptFlags, "{prompt}"]);
+    if (mode === "headless") {
+      assert.equal(flynn.initialPromptForm.headless.caveat, "exits-after-reply");
+    }
     for (const [prompt, quoted] of [
       ["-x", "'-x'"],
       ["@file", "'@file'"],
@@ -383,8 +387,8 @@ for (const mode of ["interactive", "headless"]) {
       ["--", "'--'"],
     ]) {
       const { argv, command } = launch(mode, prompt);
-      assert.deepEqual(argv, [...defaults, "-msg", prompt, ...trailing]);
-      assert.equal(command, `flynn --tui-mode 'regular' -msg ${quoted} --model example '--extension' 'pane extension.ts'`);
+      assert.deepEqual(argv, [...defaults, ...promptFlags, prompt, ...trailing]);
+      assert.equal(command, `flynn --tui-mode 'regular' ${promptFlags.join(" ")} ${quoted} --model example '--extension' 'pane extension.ts'`);
     }
   });
 

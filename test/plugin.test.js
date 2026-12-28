@@ -70,7 +70,10 @@ test("command: bare command, metadata, args", () => {
 
 test("prompt: exact interactive and headless forms", () => {
   assert.deepEqual(agent.initialPromptForm.interactive, { args: ["-msg", "{prompt}"] });
-  assert.deepEqual(agent.initialPromptForm.headless, { args: ["-msg", "{prompt}"] });
+  assert.deepEqual(agent.initialPromptForm.headless, {
+    args: ["--print", "-msg", "{prompt}"],
+    caveat: "exits-after-reply",
+  });
   assert.deepEqual(agent.launchMcp, { format: "pi-mcp-extension" });
 });
 
