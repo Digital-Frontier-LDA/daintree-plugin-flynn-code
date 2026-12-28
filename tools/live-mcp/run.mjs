@@ -6,6 +6,7 @@ import {
   readdirSync, readlinkSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { fakeMcpServer } from "./fake-mcp-server.mjs";
 import { fakeModelServer } from "./fake-openai-server.mjs";
 import { writeExtension } from "./render-extension.mjs";
@@ -68,7 +69,7 @@ async function listen(server) {
   return server.address().port;
 }
 
-async function record(dir, env, flags) {
+async function record(dir, project, env, flags) {
   // All flags are fixed strings or paths under mktemp. The binary path is
   // expanded as one quoted argument by script's shell, even with spaces.
   const command = 'exec "$FLYNN_BIN" ' + flags.join(" ") + ' --print "Find a moonberry."';
@@ -78,7 +79,7 @@ async function record(dir, env, flags) {
   try {
     const child = spawn("timeout", [
       "--kill-after=5s", "60s", "script", "-q", "-e", "-c", command, join(dir, "terminal.raw"),
-    ], { cwd: join(dir, "project"), env, stdio: ["ignore", "ignore", diagnostics] });
+    ], { cwd: project, env, stdio: ["ignore", "ignore", diagnostics] });
     const [code] = await once(child, "close");
     return code;
   } finally {
@@ -91,24 +92,39 @@ async function record(dir, env, flags) {
 async function runCase(name) {
   const dir = join(scratch, name);
   const home = join(dir, "home");
-  const project = join(dir, "project");
+  const refusal = name === "refusal";
+  const neverTrusted = name === "never-trusted";
+  const untrusted = refusal || neverTrusted;
+  const project = untrusted ? join(scratch, "untrusted-project") : join(dir, "project");
   const tmp = join(dir, "tmp");
   const agent = join(home, ".flynn", "agent");
   for (const path of [agent, project, tmp]) mkdirSync(path, { recursive: true });
   const ultra = name === "ultra";
   const disabled = name === "disabled";
-  const untrusted = name === "untrusted";
+  const mcpLog = join(dir, "mcp.log");
   if (untrusted) {
     // An empty directory can be implicitly trusted. If this local entry
     // loads, it wins over the extension and the echo cannot succeed.
-    mkdirSync(join(project, ".flynn"));
+    mkdirSync(join(project, ".flynn"), { recursive: true });
     writeFileSync(join(project, ".flynn", "mcp.json"), JSON.stringify({
       mcpServers: { daintree: { type: "http", url: "http://127.0.0.1:1/mcp", enabled: false } },
     }));
+    // Observe the resolved state from the disposable home. Leave the launch
+    // extension unchanged and never answer the project trust question.
+    mkdirSync(join(agent, "extensions"));
+    writeFileSync(join(agent, "extensions", "observe-trust.js"), `
+      import { appendFileSync } from "node:fs";
+      export default function observeTrust(pi) {
+        pi.on("session_start", (_event, ctx) => {
+          const state = ctx.isProjectTrusted() === false ? "untrusted" : "unexpected-trust";
+          appendFileSync(${JSON.stringify(mcpLog)}, state + "\\n");
+        });
+      }
+    `);
   }
-  const mcpLog = join(dir, "mcp.log");
   const modelLog = join(dir, "model.log");
   const { server, stats } = fakeMcpServer(bearer, label => appendFileSync(mcpLog, label + "\n"));
+  if (untrusted) server.on("connection", () => appendFileSync(mcpLog, "connection\n"));
   const model = fakeModelServer(ultra, label => {
     // Also sample while Flynn is waiting for each model response.
     if (label !== "listening") sample();
@@ -131,11 +147,12 @@ async function runCase(name) {
     };
     const flags = [
       "--tui-mode", "regular", "--offline", "--model", "flynn/qwen3.8-27b-instruct",
-      "--tools", ultra ? "codemode,subagent" : "codemode", untrusted ? "--no-approve" : "--approve",
+      "--tools", ultra ? "codemode,subagent" : "codemode",
+      ...(neverTrusted ? [] : [refusal ? "--no-approve" : "--approve"]),
       ...extension.args,
     ];
     if (disabled) flags.push("--no-mcp");
-    code = await record(dir, env, flags);
+    code = await record(dir, project, env, flags);
   } finally {
     for (const listener of [server, model]) {
       listener.close();
@@ -157,10 +174,18 @@ async function runCase(name) {
   if (disabled) {
     ok = healthy && stats.connections === 0 && finished("absent");
     detail += ` connections=${stats.connections}`;
+  } else if (untrusted) {
+    const prompt = stripVTControlCharacters(terminal).includes("Trust project folder?");
+    const observed = mcp.indexOf("untrusted");
+    const beforeContact = observed !== -1 && observed < mcp.indexOf("connection");
+    ok = healthy && !mcp.includes("unexpected-trust") && (prompt
+      ? neverTrusted && stats.connections === 0 && events.length === 1 && events[0] === "listening"
+      : beforeContact && answered && finished("answered"));
+    detail += ` trustPrompt=${prompt} untrustedBeforeContact=${beforeContact} connections=${stats.connections}`;
   } else if (ultra) {
     const called = answered && events.includes("child-answered");
     const unavailable = events.includes("child-absent") || events.includes("child-missing-codemode");
-    ok = healthy && listed && finished("delegated") && (called || (calls === 0 && unavailable));
+    ok = healthy && called && finished("delegated");
     detail += called ? " child answered" : unavailable ? " child tool unavailable" : " child inconclusive";
   } else {
     ok = healthy && answered && finished("answered");
@@ -180,7 +205,9 @@ async function attempt(name) {
 
 async function main() {
   for (const [name, label] of [
-    ["trusted", "(a) listed and answered"], ["untrusted", "(b) never trusted"],
+    ["trusted", "(a) listed and answered"],
+    ["refusal", "(b) explicit refusal (--no-approve)"],
+    ["never-trusted", "(b) never trusted (no override)"],
     ["ultra", "(c) ultra subagent"], ["disabled", "(d) --no-mcp"],
   ]) {
     const result = await attempt(name);

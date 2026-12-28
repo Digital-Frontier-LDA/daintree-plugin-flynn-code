@@ -1,8 +1,12 @@
+// Modified from daintreehq/daintree v0.55.0 (19d3394aeca1f4ed764d5ac771f38419fbf88b1f)
+// electron/services/launchMcp/renderLaunchMcp.ts
+// Copyright 2025-2026 Greg Priday
+// Apache License 2.0 (see LICENSES/Apache-2.0.txt)
+// Removed TypeScript types and kept only the pi-mcp-extension renderer
+// (lines 35, 56-76, 130-165, 176-185 and 328-351) for a loopback fixture.
+
 import { writeFileSync } from "node:fs";
 
-// Daintree v0.55.0, electron/services/launchMcp/renderLaunchMcp.ts
-// Lines 35, 56-76, 130-165 and 328-349. Type annotations removed, with
-// just the pi-mcp-extension case of renderLaunchMcp (lines 176-185, 350-351).
 const LAUNCH_MCP_FILE_PLACEHOLDER = "{file}";
 
 const SERVER_KEY_PATTERN = /^[A-Za-z0-9_-]+$/;

@@ -1,3 +1,25 @@
+// Modified excerpts from daintreehq/daintree, Copyright 2025-2026 Greg Priday
+// Apache License 2.0 (see LICENSES/Apache-2.0.txt)
+//
+// v0.55.0 (19d3394aeca1f4ed764d5ac771f38419fbf88b1f)
+// Removed TypeScript types, kept POSIX quoting and adapted launch logic to fixtures.
+//   electron/schemas/plugin/validation/agents.ts
+//   electron/services/launchMcp/renderLaunchMcp.ts
+//   electron/services/McpPaneConfigService.ts
+//   electron/ipc/handlers/terminal/lifecycle.ts
+//   shared/config/launchMcp.ts
+//   shared/config/agentRegistry.ts
+//   shared/types/agentSettings.ts
+//   shared/utils/shellEscape.ts
+//   shared/utils/launchPromptArg.ts
+//   shared/utils/callerLaunchFlags.ts
+//   shared/utils/agentLaunchPlan.ts
+//
+// v0.54.0 (65dbea3a71e9cf6dc4f312cea5387f400000689e)
+// Adapted validation messages into expected strings and prefixes.
+//   electron/schemas/plugin/validation/scope.ts
+//   electron/schemas/plugin/validation/agents.ts
+
 // P8 offline node:test suite (Linux only). This file's parent of test/ is the
 // plugin root. Seals a receipt-provided, read-only, symlink-free daintree-plugin
 // 0.2.0 SDK for Daintree 0.54.0 commit 65dbea3a71e9cf6dc4f312cea5387f400000689e,

@@ -100,6 +100,17 @@ Keep the pair together, outside the five-file archive, and verify both as regula
 
 The [project runtime check](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/electron/schemas/plugin/validation/context.ts#L24-L30) uses the declared scope or instance mode. Forcing discovery origin alone cannot substitute for the declared-project control. The [Daintree workspace](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/package.json#L32-L36) requires Node 22.23.2 or newer to build this SDK.
 
+## Live MCP probe (Linux, no Daintree)
+
+- Harness head (commit SHA) — pending
+- Flynn Code version — pending
+
+Summary lines from the [probe](tools/live-mcp/README.md) (`summary.txt`)
+
+```text
+<paste all seven summary lines here>
+```
+
 ## Detection and guard controls
 
 [test/plugin.test.js](test/plugin.test.js) compares the declared primary patterns in order with fixed regular expression literals using the `im` flags. An altered declaration must fail the comparison. The detection fixtures use the reviewed literals directly.
