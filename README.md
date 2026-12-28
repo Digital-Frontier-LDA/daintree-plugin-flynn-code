@@ -6,7 +6,7 @@ It is a set of declarations with no code of its own: an agent entry, an icon and
 
 ## Requirements
 
-- Daintree 0.54.0 or later.
+- Daintree 0.55.0 or later.
 - The `flynn` CLI from npm, which needs Node.js 22.19 or later:
 
   ```sh
@@ -15,11 +15,9 @@ It is a set of declarations with no code of its own: an agent entry, an icon and
 
 - A Flynn account. You sign in with `/login` inside Flynn Code.
 
-This version was written against `@digitalfrontier/flynn-code` 1.9.2-flynn.1.
-
 ## Install
 
-These steps apply after the v0.2.0 release. Before it, the catalog does not offer this version.
+These steps apply after the v0.3.0 release. Before it, the catalog does not offer this version.
 
 1. In Daintree, open **Settings → Plugins → Add a catalog** and paste:
 
@@ -39,14 +37,21 @@ Flynn Code saves the key it uses. The plugin does not read or store it.
 |---|---|
 | Finding the CLI | `flynn` on PATH, the npm package, or `~/.local/bin/flynn` (`%USERPROFILE%\.local\bin\flynn.exe` on Windows) |
 | Launch | `flynn --tui-mode regular`, so Flynn Code runs in the normal terminal view |
-| Opening prompt | Passed after `--`. A one-shot run adds `--print` and exits after the reply |
+| Opening prompt | Both modes pass the text as one literal argument to `-msg`, even when it starts with `-` or `@`. For a one-shot run in a terminal, add `--print` separately. |
 | Working state | The `Working` line Flynn Code draws in its input border |
 | Resume | Daintree assigns a session ID at launch and reopens the pane with the same `--session-id`. Flynn Code opens that session, or starts an empty one under the same ID if nothing was saved. `--continue` opens the latest session in the directory |
 | Skill | `operating-flynn`, which tells other agents how to run Flynn Code |
 
+## Daintree MCP server
+
+Opening prompts require Flynn Code **[minimum version to be confirmed]** or later, and older versions stop with `Error: Unknown option: -msg` while reading arguments, before checking project trust, loading extensions, reading prompt files or starting the task.
+
+When you enable the Daintree MCP server for a project, Daintree loads a temporary extension for the pane. Daintree passes the server key only through the pane’s environment. The command line and extension file contain no key. To turn off MCP for a launch, add Flynn Code’s `--no-mcp` flag. This disables all MCP servers for that run.
+
+In ultra mode, subagents can use the Daintree server too, with the same rights as the pane that started them.
+
 ## Known limits
 
-- A prompt that starts with `@` is read as a file reference, even after `--`.
 - Only the `Working` line is declared. Retrying, compacting and summarizing have no pattern of their own.
 
 ## Worker guard

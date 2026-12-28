@@ -2,9 +2,7 @@
 //
 // Static regression checks for the standalone Flynn Code Daintree plugin.
 //
-// Regression: Daintree #18469 (at 1cb0d359) appended caller flags AFTER the
-// `-- {prompt}` tail of the real manifest prompt forms, leaking options into
-// the prompt message.
+// The old `-- {prompt}` forms turned trailing caller flags into message text.
 //
 // Run:  node test/launch-flags.test.js
 //
@@ -13,18 +11,15 @@
 // ../plugin.json; every "launch" is an in-process argv build recorded in
 // memory; all prompt and flag values are dummies treated as data. No
 // subprocess, no shell, no network, no fixtures on disk, no real CLI.
-// Nothing here runs Daintree, and nothing here claims Daintree runs or that
-// #18469 is fixed: the negative control below detects the unsafe ordering
-// and rejects it before delivery.
+// The old forms remain as negative controls.
 //
 // The --no-tools token is a fixture value in the dummy flag set only: it is
 // not an active tool guard, and no session, host run or real CLI exists in
 // these checks.
 //
-// Checked against the pinned Daintree v0.54 source (shared/types/agentSettings.ts,
-// shared/utils/launchPromptArg.ts): a fresh launch emits the registry args,
-// then the pre-assigned --session-id value, then the user flags, then the
-// prompt form for a trimmed nonblank prompt; a resume replays the persisted
+// Daintree v0.55.0 (shared/types/agentSettings.ts, shared/utils/agentLaunchPlan.ts)
+// emits registry args, session assignment, a nonblank prompt and caller flags
+// in that order. A resume replays the persisted
 // base args + flags and appends the --session-id <id> pair with no inline
 // prompt. The manifest intentionally has no sessionIdPattern, so the session
 // checks verify the flag's position and value in the assembled argv instead
@@ -72,10 +67,15 @@ function t(fn) {
 
 // ---- inert argv machinery (no subprocess, no real CLI) ----------------------
 
-// Splits argv at the first "--": earlier tokens are the options section,
-// later tokens are message text (option-looking tokens included -- that is
-// exactly the leak #18469 describes).
+// Model just the two prompt conventions used by these fixtures.
 function parseArgv(argv) {
+  const at = argv.indexOf("-msg");
+  if (at !== -1) {
+    return {
+      options: [...argv.slice(0, at), ...argv.slice(at + 2)],
+      messageTokens: argv.slice(at + 1, at + 2),
+    };
+  }
   const sep = argv.indexOf("--");
   if (sep === -1) return { options: argv.slice(), messageTokens: [] };
   return { options: argv.slice(0, sep), messageTokens: argv.slice(sep + 1) };
@@ -86,7 +86,7 @@ function parseArgv(argv) {
 // dash-leading (a literal prompt); any extra option-looking tokens are the
 // unsafe suffix.
 function detectUnsafeSuffix(argv) {
-  const sep = argv.indexOf("--");
+  const sep = argv.findIndex((token, i) => token === "--" && argv[i - 1] !== "-msg");
   if (sep === -1) return [];
   return argv.slice(sep + 2).filter((tok) => typeof tok === "string" && tok.startsWith("--"));
 }
@@ -187,21 +187,16 @@ function gate(recorder, argv) {
   return { ok: true, code: 0 };
 }
 
-// Safe inline placement (fresh launch): verify effective options first; only
-// then assemble base args + assigned session args + options + the real
-// prompt form (ending `-- {prompt}`), and record it. The assigned session
-// args sit right after the base args, ahead of the options, so the id can
-// never be parsed as the prompt itself. The prompt is trimmed and filled in
-// exactly once; an absent, empty or whitespace-only prompt omits the whole
-// prompt segment -- no "--", no "--print", no "" (no phantom tokens).
+// Verify the caller options before appending them after the prompt form.
 function safeInline(recorder, form, flags, prompt, sessionArgs = []) {
   const v = verifyCallerFlags(flags, INTENDED);
   if (!v.ok) return { ok: false, code: 8, violations: v.violations };
-  const argv = [...agent.args, ...sessionArgs, ...flags];
+  const argv = [...agent.args, ...sessionArgs];
   const trimmed = typeof prompt === "string" ? prompt.trim() : "";
   if (trimmed.length > 0) {
     argv.push(...form.args.map((a) => (a === "{prompt}" ? trimmed : a)));
   }
+  argv.push(...flags);
   const g = gate(recorder, argv);
   return { ...g, violations: [] };
 }
@@ -269,24 +264,15 @@ function extractId(argv, flag) {
 // ---- real manifest arrays ------------------------------------------------------
 
 t(() => {
-  assert.deepEqual(agent.initialPromptForm.interactive.args, ["--", "{prompt}"]);
-  assert.deepEqual(agent.initialPromptForm.headless.args, ["--print", "--", "{prompt}"]);
   for (const form of [agent.initialPromptForm.interactive, agent.initialPromptForm.headless]) {
-    const a = form.args;
-    assert.equal(a[a.length - 1], "{prompt}");
-    assert.equal(a[a.length - 2], "--");
-    assert.equal(a.filter((x) => x === "{prompt}").length, 1);
+    assert.deepEqual(form.args, ["-msg", "{prompt}"]);
   }
-  assert.equal(agent.initialPromptForm.headless.caveat, "exits-after-reply");
 });
 
 // ---- the regression ordering is detected and rejected --------------------------
 
 t(() => {
-  // Inert reconstruction of the regression input, per form: the real form is
-  // filled in, then caller flags are appended AFTER the prompt. Models the
-  // unsafe ordering for the control; does not claim Daintree runs or is fixed.
-  for (const form of [agent.initialPromptForm.interactive, agent.initialPromptForm.headless]) {
+  for (const form of [{ args: ["--", "{prompt}"] }, { args: ["--print", "--", "{prompt}"] }]) {
     const unsafe = [
       ...agent.args,
       ...form.args.map((a) => (a === "{prompt}" ? PROMPT : a)),
@@ -308,29 +294,15 @@ t(() => {
 // ---- safe inline placement ------------------------------------------------------
 
 t(() => {
-  const expectInteractive = [
+  const expect = [
     "--tui-mode", "regular",
+    "-msg", PROMPT,
     "--provider", INTENDED.provider,
     "--model", INTENDED.model,
     "--thinking", INTENDED.thinking,
     "--no-tools",
-    "--",
-    PROMPT,
   ];
-  const expectHeadless = [
-    "--tui-mode", "regular",
-    "--provider", INTENDED.provider,
-    "--model", INTENDED.model,
-    "--thinking", INTENDED.thinking,
-    "--no-tools",
-    "--print",
-    "--",
-    PROMPT,
-  ];
-  for (const [form, expect] of [
-    [agent.initialPromptForm.interactive, expectInteractive],
-    [agent.initialPromptForm.headless, expectHeadless],
-  ]) {
+  for (const form of [agent.initialPromptForm.interactive, agent.initialPromptForm.headless]) {
     const rec = makeRecorder();
     const res = safeInline(rec, form, DUMMY_FLAGS, PROMPT);
     assert.equal(res.ok, true);
@@ -339,7 +311,10 @@ t(() => {
     assert.deepEqual(rec.argvs[0], expect);
     const { options, messageTokens } = parseArgv(rec.argvs[0]);
     assert.deepEqual(messageTokens, [PROMPT]);
-    assert.deepEqual(options, [...agent.args, ...DUMMY_FLAGS, ...form.args.slice(0, -2)]);
+    assert.deepEqual(options, [...agent.args, ...DUMMY_FLAGS]);
+    const literal = makeRecorder();
+    assert.equal(safeInline(literal, form, DUMMY_FLAGS, "--").ok, true);
+    assert.deepEqual(parseArgv(literal.argvs[0]).messageTokens, ["--"]);
     assert.equal(rec.argvs[0].filter((a) => a === PROMPT).length, 1);
     assert.equal(detectUnsafeSuffix(rec.argvs[0]).length, 0);
     assert.equal(rec.inputs.length, 0);
@@ -416,8 +391,7 @@ t(() => {
 // ---- prompt shape: no caller flags ---------------------------------------------------
 
 t(() => {
-  // Literal dash-leading and spaced prompts with NO caller flags: the prompt
-  // is the first token after the separator, so it is never an unsafe suffix.
+  // Literal dash-leading and spaced prompts without caller flags.
   const rec = makeRecorder();
   const prompts = ["-single dash", "--double dash", "spaced --middle prompt"];
   for (const p of prompts) {
@@ -463,25 +437,22 @@ t(() => {
   const argv = rec.argvs[0];
   assert.equal(argv.filter((a) => a === PROMPT).length, 1);
   assert.equal(argv.filter((a) => a === padded).length, 0);
-  assert.equal(argv[argv.length - 2], "--");
-  assert.equal(argv[argv.length - 1], PROMPT);
+  assert.deepEqual(argv.slice(agent.args.length), ["-msg", PROMPT, ...DUMMY_FLAGS]);
   assert.deepEqual(parseArgv(argv).messageTokens, [PROMPT]);
   assert.equal(detectUnsafeSuffix(argv).length, 0);
   assert.equal(rec.inputs.length, 0);
 });
 
 t(() => {
-  // Safely positioned variant: --print before the caller flags changes
-  // nothing about the effective option set.
+  // A caller can request a one-shot reply separately.
   const argv = [
     "--tui-mode", "regular",
+    "-msg", PROMPT,
     "--print",
     "--provider", INTENDED.provider,
     "--model", INTENDED.model,
     "--thinking", INTENDED.thinking,
     "--no-tools",
-    "--",
-    PROMPT,
   ];
   assert.equal(verifyCallerFlags(DUMMY_FLAGS, INTENDED).ok, true);
   const rec = makeRecorder();
@@ -494,14 +465,15 @@ t(() => {
   const res2 = safeInline(rec2, agent.initialPromptForm.headless, DUMMY_FLAGS, PROMPT);
   assert.equal(res2.ok, true);
   const canonOptions = parseArgv(rec2.argvs[0]).options;
-  assert.deepEqual([...options].sort(), [...canonOptions].sort());
+  assert.deepEqual(options, [...agent.args, "--print", ...DUMMY_FLAGS]);
+  assert.deepEqual(canonOptions, [...agent.args, ...DUMMY_FLAGS]);
 });
 
 // ---- fresh launch and session resume ------------------------------------------------
 
 t(() => {
   // Fresh launch with an assigned id: base args, then the assigned
-  // --session-id value, then the dummy flags, then the real prompt form.
+  // --session-id value, then the prompt form and the dummy flags.
   const rec = makeRecorder();
   const res = safeInline(
     rec,
@@ -516,12 +488,11 @@ t(() => {
   assert.deepEqual(rec.argvs[0], [
     "--tui-mode", "regular",
     "--session-id", SESSION_ID,
+    "-msg", "first task",
     "--provider", INTENDED.provider,
     "--model", INTENDED.model,
     "--thinking", INTENDED.thinking,
     "--no-tools",
-    "--",
-    "first task",
   ]);
   const argv = rec.argvs[0];
   // the assigned id sits right after the base args, ahead of the options
@@ -531,11 +502,10 @@ t(() => {
   // the CLI refuses --session-id next to --session or --continue
   assert.equal(count(argv, "--session"), 0);
   assert.equal(count(argv, "--continue"), 0);
-  // the prompt form is the tail, filled exactly once
+  // The prompt precedes caller flags and occurs exactly once.
   const { messageTokens } = parseArgv(argv);
   assert.deepEqual(messageTokens, ["first task"]);
-  assert.equal(argv[argv.length - 2], "--");
-  assert.equal(argv[argv.length - 1], "first task");
+  assert.deepEqual(argv.slice(-DUMMY_FLAGS.length), DUMMY_FLAGS);
   assert.equal(detectUnsafeSuffix(argv).length, 0);
   assert.equal(rec.inputs.length, 0);
 });

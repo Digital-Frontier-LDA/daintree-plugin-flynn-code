@@ -51,8 +51,8 @@ test("manifest: identity, schema pin, engine floor, capability", () => {
   assert.equal(manifest.tagline, "Run Flynn Code in Daintree.");
   assert.match(manifest.description, /Registers Flynn Code as a Daintree agent/);
   assert.equal(manifest.$schema,
-    "https://raw.githubusercontent.com/daintreehq/daintree/65dbea3a71e9cf6dc4f312cea5387f400000689e/schemas/plugin.schema.json");
-  assert.equal(manifest.engines.daintree, ">=0.54.0");
+    "https://raw.githubusercontent.com/daintreehq/daintree/v0.55.0/schemas/plugin.schema.json");
+  assert.equal(manifest.engines.daintree, ">=0.55.0");
   assert.deepEqual([manifest.authors, manifest.capabilities], [[{ name: "Digital Frontier" }], ["agent:register"]]);
 });
 
@@ -69,9 +69,9 @@ test("command: bare command, metadata, args", () => {
 });
 
 test("prompt: exact interactive and headless forms", () => {
-  assert.deepEqual(agent.initialPromptForm.interactive.args, ["--", "{prompt}"]);
-  assert.deepEqual(agent.initialPromptForm.headless.args, ["--print", "--", "{prompt}"]);
-  assert.equal(agent.initialPromptForm.headless.caveat, "exits-after-reply");
+  assert.deepEqual(agent.initialPromptForm.interactive, { args: ["-msg", "{prompt}"] });
+  assert.deepEqual(agent.initialPromptForm.headless, { args: ["-msg", "{prompt}"] });
+  assert.deepEqual(agent.launchMcp, { format: "pi-mcp-extension" });
 });
 
 test("resume: session-id kind, create-if-missing resume, assignment and latest forms", () => {

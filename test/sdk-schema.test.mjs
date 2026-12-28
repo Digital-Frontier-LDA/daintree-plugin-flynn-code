@@ -16,8 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MPATH = path.join(ROOT, "plugin.json");
 const SDK_PKG_SHA = "a65359071a7c9a1c23d71d7c317f5faf5768a2f9582edfdd5c676580e56dc2e0";
-// Exact $schema from the named manifest template extract (0.54.0 commit).
-const SCHEMA_URL = "https://raw.githubusercontent.com/daintreehq/daintree/65dbea3a71e9cf6dc4f312cea5387f400000689e/schemas/plugin.schema.json";
+const SCHEMA_URL = "https://raw.githubusercontent.com/daintreehq/daintree/v0.55.0/schemas/plugin.schema.json";
 // The pinned SDK texts the origin checks must produce exactly; validate.ts
 // prefixes each message with its joined issue path.
 const SCOPE_REQUIRED = "scope: A plugin discovered under a project's .daintree/plugins/ must declare \"scope\": \"project\" — the host will not load a project-local plugin that has not opted in.";
@@ -206,3 +205,194 @@ test("pure helpers reject adverse digests and malformed result shapes", () => {
 });
 
 test("error-verdict helper rejects wrong, extra and malformed verdicts", helpersRefuse);
+
+// Standalone launchMcp cases use only the manifest and Node built-ins.
+// The following Daintree v0.55.0 excerpts omit TypeScript types and use
+// the literal Zod custom issue code. No SDK, shell or CLI is invoked.
+
+// Daintree v0.55.0 shared/config/launchMcp.ts:64-68
+const LAUNCH_MCP_ENV_ONLY_FORMATS = new Set([
+  "gemini-system-defaults",
+  "opencode-config-content",
+  "vibe-mcp-servers-env",
+]);
+
+// Daintree v0.55.0 electron/schemas/plugin/validation/agents.ts:291-317
+function validateAgentPromptFormTerminator(manifest, ctx) {
+  manifest.contributes.agents.forEach((agent, index) => {
+    const { initialPromptForm: form, launchMcp } = agent;
+    if (!form || !launchMcp || LAUNCH_MCP_ENV_ONLY_FORMATS.has(launchMcp.format)) return;
+    for (const mode of ["interactive", "headless"]) {
+      if (!promptFormArgs(agent, mode)?.includes("--")) continue;
+      ctx.addIssue({
+        code: "custom",
+        path: ["contributes", "agents", index, "initialPromptForm", mode, "args"],
+        message: `Agent "${agent.id}" has "--" in its ${mode} prompt form, but launchMcp format "${launchMcp.format}" adds flags after the form, where the CLI would read them as positional arguments.`,
+        params: { errorCode: "agent_prompt_form_terminator" },
+      });
+    }
+  });
+}
+
+function promptFormArgs(agent, mode) {
+  const form = agent.initialPromptForm?.[mode];
+  return form && "args" in form ? form.args : undefined;
+}
+
+// Daintree v0.55.0 shared/utils/shellEscape.ts:191-210
+function escapePosixArg(arg) {
+  const escaped = arg.replace(/'/g, "'\\''");
+  return `'${escaped}'`;
+}
+
+function isSafeShellOption(arg) {
+  return /^-[A-Za-z0-9_\-/.=:+]+$/.test(arg);
+}
+
+function isSafeUnescaped(arg) {
+  return /^[a-zA-Z0-9_\-/]+$/.test(arg);
+}
+
+// Daintree v0.55.0 shared/utils/launchPromptArg.ts:19-30,72-79, POSIX branch
+const POSIX_PROMPT_ESCAPES = {
+  "\\": "\\0134",
+  "'": "\\0047",
+  '"': "\\0042",
+  $: "\\0044",
+  "\n": "\\n",
+  "\t": "\\t",
+};
+
+function encodePosixPrompt(text) {
+  return text.replace(/[\\'"$\n\t]/g, (char) => POSIX_PROMPT_ESCAPES[char] ?? char);
+}
+
+function quoteLaunchPrompt(prompt) {
+  const text = prompt.trim().replace(/\r\n/g, "\n");
+  if (!/[\n\t]/.test(text)) return escapePosixArg(text);
+  return `"$(printf '%b' '${encodePosixPrompt(text)}')"`;
+}
+
+// Daintree v0.55.0 shared/config/agentRegistry.ts:740 and
+// shared/types/agentSettings.ts:36-45,1195-1220, POSIX branch
+const PROMPT_FORM_PLACEHOLDER = "{prompt}";
+const quoteAgentArg = escapePosixArg;
+
+function quoteAgentArgOptional(arg) {
+  return arg !== "" && isSafeUnescaped(arg) ? arg : quoteAgentArg(arg);
+}
+
+function appendPromptForm(parts, registryArgsEnd, form, quotedPrompt) {
+  const word = (arg) => (isSafeShellOption(arg) ? arg : quoteAgentArgOptional(arg));
+  if (form.subcommand) {
+    const { name, replaces } = form.subcommand;
+    const quoted = quoteAgentArg(replaces);
+    const at = parts.findIndex(
+      (part, index) =>
+        index > 0 && index < registryArgsEnd && (part === replaces || part === quoted)
+    );
+    if (at !== -1) {
+      parts[at] = word(name);
+    } else {
+      parts.splice(1, 0, word(name));
+    }
+  }
+  for (const arg of form.args) {
+    parts.push(arg === PROMPT_FORM_PLACEHOLDER ? quotedPrompt : word(arg));
+  }
+}
+
+const launchManifest = JSON.parse(fs.readFileSync(MPATH, "utf8"));
+const flynn = launchManifest.contributes.agents[0];
+
+function terminatorIssues(manifest) {
+  const issues = [];
+  validateAgentPromptFormTerminator(manifest, { addIssue: (issue) => issues.push(issue) });
+  return issues;
+}
+
+test("launchMcp accepts the Flynn Code manifest and rejects both old prompt forms", () => {
+  assert.deepEqual(flynn.launchMcp, { format: "pi-mcp-extension" });
+  assert.deepEqual(terminatorIssues(launchManifest), []);
+  const old = structuredClone(launchManifest);
+  old.contributes.agents[0].initialPromptForm = {
+    interactive: { args: ["--", "{prompt}"] },
+    headless: { args: ["--print", "--", "{prompt}"], caveat: "exits-after-reply" },
+  };
+  const issues = terminatorIssues(old);
+  assert.deepEqual(issues.map((issue) => issue.path), ["interactive", "headless"].map(
+    (mode) => ["contributes", "agents", 0, "initialPromptForm", mode, "args"]
+  ));
+  for (const issue of issues) assert.equal(issue.params.errorCode, "agent_prompt_form_terminator");
+});
+
+// Daintree v0.55.0 shared/utils/shellEscape.ts:113-118 and
+// shared/utils/callerLaunchFlags.ts:57-66, POSIX branch
+function quoteLaunchArgOptional(arg) {
+  if (isSafeUnescaped(arg) || isSafeShellOption(arg)) return arg;
+  return escapePosixArg(arg);
+}
+
+function appendCallerLaunchFlagsToCommand(command, callerFlags) {
+  const tokens = (callerFlags ?? []).filter(Boolean).map(quoteLaunchArgOptional);
+  return tokens.length > 0 ? `${command} ${tokens.join(" ")}` : command;
+}
+
+// Keep raw fixture words alongside the POSIX command so the tests can inspect
+// both without executing a shell. Daintree v0.55.0 shared/types/agentSettings.ts:
+// 1094-1106,1170-1187 and shared/utils/agentLaunchPlan.ts:388-396.
+function launch(mode, initialPrompt) {
+  const argv = [flynn.command, ...flynn.args];
+  const parts = [flynn.command];
+  for (const arg of flynn.args) parts.push(isSafeShellOption(arg) ? arg : quoteAgentArg(arg));
+  const registryArgsEnd = parts.length;
+  const prompt = initialPrompt?.trim();
+  if (prompt) {
+    const form = flynn.initialPromptForm[mode];
+    appendPromptForm(argv, registryArgsEnd, form, prompt);
+    appendPromptForm(parts, registryArgsEnd, form, quoteLaunchPrompt(prompt));
+  }
+  const callerFlags = ["--model", "example"];
+  argv.push(...callerFlags);
+  let command = appendCallerLaunchFlagsToCommand(parts.join(" "), callerFlags);
+  // Daintree v0.55.0 electron/services/launchMcp/renderLaunchMcp.ts:328-348
+  // and electron/services/McpPaneConfigService.ts:360-362, with a fixture path.
+  if (flynn.launchMcp?.format === "pi-mcp-extension") {
+    const args = ["--extension", "{file}"];
+    const substitute = (value) => value.split("{file}").join("pane extension.ts");
+    const prepared = { args: args.map(substitute) };
+    // Daintree v0.55.0 electron/ipc/handlers/terminal/lifecycle.ts:1455-1459
+    // and shared/utils/shellEscape.ts:169-179, POSIX branch
+    argv.push(...prepared.args);
+    command = `${command} ${prepared.args.map(escapePosixArg).join(" ")}`;
+  }
+  return { argv, command };
+}
+
+for (const mode of ["interactive", "headless"]) {
+  const defaults = ["flynn", "--tui-mode", "regular"];
+  const trailing = ["--model", "example", "--extension", "pane extension.ts"];
+  test(`launchMcp ${mode} leaves caller and extension flags after one literal prompt`, () => {
+    assert.deepEqual(flynn.initialPromptForm[mode].args, ["-msg", "{prompt}"]);
+    for (const [prompt, quoted] of [
+      ["-x", "'-x'"],
+      ["@file", "'@file'"],
+      ["a\nb", `"$(printf '%b' 'a\\nb')"`],
+      ["--approve", "'--approve'"],
+      ["-msg", "'-msg'"],
+      ["--", "'--'"],
+    ]) {
+      const { argv, command } = launch(mode, prompt);
+      assert.deepEqual(argv, [...defaults, "-msg", prompt, ...trailing]);
+      assert.equal(command, `flynn --tui-mode 'regular' -msg ${quoted} --model example '--extension' 'pane extension.ts'`);
+    }
+  });
+
+  test(`launchMcp ${mode} omits the entire form for a missing or blank prompt`, () => {
+    for (const prompt of [undefined, "", "   ", " \t\n "]) {
+      const { argv, command } = launch(mode, prompt);
+      assert.deepEqual(argv, [...defaults, ...trailing]);
+      assert.equal(command, "flynn --tui-mode 'regular' --model example '--extension' 'pane extension.ts'");
+    }
+  });
+}

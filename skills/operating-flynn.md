@@ -17,12 +17,12 @@ Launch the `flynn` agent from Daintree. It assigns the session ID.
 From a shell:
 
 ```sh
-flynn -- 'Review this repository'
-flynn --print -- 'Summarize this repository'
+flynn -msg 'Review this repository'
+flynn --print -msg 'Summarize this repository'
 flynn --list-models
 ```
 
-`--print` exits after the reply. Put the prompt after `--` so a leading dash is not read as an option. A prompt that starts with `@` is still read as a file reference, so begin with another word.
+`-msg` takes the next argument as literal text, including a leading `-` or `@`. For a one-shot task in a terminal, add `--print` to exit after the reply.
 
 ## Resume
 
