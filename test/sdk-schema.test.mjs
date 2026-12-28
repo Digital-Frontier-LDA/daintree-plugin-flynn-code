@@ -172,7 +172,7 @@ test("single scope edit in scratch dir: sole project-scope refusal, zero warning
 test("single capabilities edit in scratch dir: sole agent:register refusal, zero warnings", { skip: SDK_SKIP_REASON },
   () => runEditCase("capabilities", "user", (t) => t.startsWith(AGENTS_CAPABILITY_PREFIX), "capabilities edit"));
 
-test("packet identity: pinned schema, one agent, no main", { skip: SDK_SKIP_REASON }, () => {
+test("packet identity: pinned schema, one agent, no main", () => {
   assert.ok(noSymlink(MPATH), "symlink-free manifest path");
   let m;
   try {
