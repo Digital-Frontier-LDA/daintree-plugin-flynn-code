@@ -10,24 +10,7 @@ The installed package on the Pro reports this version. Its `dist/bundle/cli.js` 
 
 The icon is the Flynn mark from OpenMix commit `000f695f126c93c2f5bd7365f021e7a23975351b`, "feat(openmix-6dlf): the Flynn logo in the dashboard (#1558)", file `dashboard/src/app/icon.svg` (SHA-256 `bf1ab7ffe75fbdc222cb9c5a0b97904bb8d0df16836350a3e16b010c4af4a58f`). The commit is on that repository's main branch. The repository is private. Both F strokes use the source path data unchanged. The dark tile was removed, the fill changed from `#F8F5EF` to `#0d0d0d`, and the strokes centered in a square view box, because Daintree draws an icon as a one-color silhouette. The result has SHA-256 `c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4`. The license is the [upstream MIT license](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/LICENSE), SHA-256 `4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7`, plus one line, `Copyright (c) 2026 Digital Frontier`, after Earendil's notice. `test/plugin.test.js` checks that nothing else differs. Retain the original attribution. No CLI binary ships in this plugin.
 
-The five packaged files of version 0.2.0:
-
-| File | SHA-256 |
-|---|---|
-| `plugin.json` | `8a0c82b464a862bd8dbb845cc768ea20ab8e2f802b5d81b26c2e25adcc5113a6` |
-| `LICENSE` | `8ce1e2bc6429e5aaace8b732b08a5afcd622c2fc1c350410ecad7a1b5ee80aac` |
-| `README.md` | `83371d75af0679d55288e163717c40fea7b1f2b32a35a7cbf4d1893286cb91d3` |
-| `icons/flynn.svg` | `c2097f6b70f887f633f3e1dfdd592fa82f3fb3fcdee3958c642b0669d0df4fb4` |
-| `skills/operating-flynn.md` | `4d6e7ad02f2a5a521119394fc27b225fe2261b564126cb37625f0f089e07961a` |
-
-Two packers build these files into an archive. The bytes differ, so the digests differ:
-
-| Packer | Used for | Archive SHA-256 |
-|---|---|---|
-| `tools/bundle.mjs` in this repository, uncompressed (STORE) zip | Reference build only | `90b43d66f9aaa7eb04c31bc92f9fc1d1fc76e7e4d7a940b309000ff6a4aa66c8` |
-| The release factory's packer, `tools/dntr_pack.py` in the catalog repository, compressed (DEFLATE) zip | The released `.dntr` | None yet. The catalog `sha256` will come from this build |
-
-Never compare the released file or the catalog `sha256` with the reference digest.
+At release, regenerate the SHA-256 checksums for the five files packaged in 0.3.0 (`plugin.json`, `LICENSE`, `README.md`, `icons/flynn.svg` and `skills/operating-flynn.md`) and for both archives. The reference packer (`tools/bundle.mjs`) stores the files uncompressed. The release packer uses DEFLATE, so the archive digests differ. Use the released `.dntr` for the catalog `sha256`.
 
 - [packages/coding-agent/package.json 2-12](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/package.json#L2-L12)
 - [packages/coding-agent/package.json 86](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/package.json#L86)
@@ -37,11 +20,13 @@ Never compare the released file or the catalog `sha256` with the reference diges
 
 ## Registration and session behavior
 
-At 2026-12-17 18:51:39 UTC, Daintree 0.54.0 accepted the 0.1.0 manifest in user scope with zero errors and zero warnings. SHA-256 `1a952bc23eebaa6ecfe2e43e0c8ff58525630530eca6fbcce58be2fca3f164a7`. Checked the plugin ID, engine floor, pinned schema, sole `agent:register` capability, executable, arguments, resume and prompt forms, local icon and skill, path types, ignore rules and fixture structure. No reload or installation took place. The 0.2.0 manifest changes the version and `resume.args`. SHA-256 `8a0c82b464a862bd8dbb845cc768ea20ab8e2f802b5d81b26c2e25adcc5113a6`. Its `$schema` is pinned to Daintree commit `65dbea3a`, which is tagged v0.54.0. It has zero violations against that v0.54.0 schema and against the separate v0.55.0 schema. The Daintree SDK 0.2.0 validator accepted the earlier 0.2.0 manifest at `9e3fadb` (SHA-256 `7f7fca8742e69b25b018cc7f77c569656ae2c2be840d438dd29ceeb75353b9fc`) in the [P8 run](#p8-runs). It accepted the current manifest, which differs only in `resume.args`, in four P8 runs, each a pass for its own head only: `13d0cee651324a1f93b73ec1a8fbfe3826ed6154`, `aecaf17b401f75f3912a825358606ebdd5ce01aa`, `9c291c03f9bb4835b58362c18403d0a1a6b61a34` and `3abbe741177efb7167948fa88ee40c959f99ac04`. P8 has not run at the new head and must run there.
+At 2026-12-17 18:51:39 UTC, Daintree 0.54.0 accepted the 0.1.0 manifest in user scope with zero errors and zero warnings. SHA-256 `1a952bc23eebaa6ecfe2e43e0c8ff58525630530eca6fbcce58be2fca3f164a7`. Checked the plugin ID, engine floor, pinned schema, sole `agent:register` capability, executable, arguments, resume and prompt forms, local icon and skill, path types, ignore rules and fixture structure. No reload or installation took place. The 0.2.0 manifest changes the version and `resume.args`. SHA-256 `8a0c82b464a862bd8dbb845cc768ea20ab8e2f802b5d81b26c2e25adcc5113a6`. Its `$schema` is pinned to Daintree commit `65dbea3a`, which is tagged v0.54.0. It has zero violations against that v0.54.0 schema and against the separate v0.55.0 schema. The Daintree SDK 0.2.0 validator accepted the earlier 0.2.0 manifest at `9e3fadb` (SHA-256 `7f7fca8742e69b25b018cc7f77c569656ae2c2be840d438dd29ceeb75353b9fc`) in the [P8 run](#p8-runs). It accepted the revised 0.2.0 manifest, which differed only in `resume.args`, in four P8 runs, each a pass for its own head only: `13d0cee651324a1f93b73ec1a8fbfe3826ed6154`, `aecaf17b401f75f3912a825358606ebdd5ce01aa`, `9c291c03f9bb4835b58362c18403d0a1a6b61a34` and `3abbe741177efb7167948fa88ee40c959f99ac04`. P8 has not run at the new head and must run there.
 
 The base arguments select `--tui-mode regular`. Fresh launches may assign one `--session-id`. A caller must never add `--continue`, `--session` or `--resume` to that assignment. Resume uses the same `--session-id` and the pane's assigned ID, as the [host documentation](https://github.com/daintreehq/daintree/blob/65dbea3a71e9cf6dc4f312cea5387f400000689e/docs/plugins/contribution-points.md?plain=1#L2408) recommends for a flag that opens or creates a session. The CLI opens the current directory's session with that ID. If there is none, it prints a warning and creates one, so a pane that never saved a session still reopens. `--session` would exit with status 1 for that pane. A resume that finds no session therefore starts empty instead of failing. `--continue` selects the latest eligible session. Require saved, verified flags and a matching session on resume. Hold when the prior flags or profile cannot be established.
 
-The interactive form uses `--` and one prompt argument. Print adds `--print` and exits after a reply. Even after `--`, a leading `@` is a file argument. Reject ambiguous input. The in-memory no-tools cases in `test/launch-flags.test.js` model fresh launch order and a resume with preserved flags. They cannot establish real shell quoting or active enforcement. Start a guarded worker without a message. Send separately with handback enabled only after validation.
+In 0.3.0, the interactive form is `-msg {prompt}` and the headless form is `--print -msg {prompt}`. Both pass the prompt as one literal argument, even when it starts with `-` or `@`. Print mode exits after the reply. These forms require a Flynn Code version that supports `-msg`.
+
+The in-memory no-tools cases in `test/launch-flags.test.js` model fresh launch order and a resume with preserved flags. They cannot establish real shell quoting or active enforcement. Start a guarded worker without a message. Send separately with handback enabled only after validation.
 
 - [packages/coding-agent/src/cli/args.ts 127-136](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/src/cli/args.ts#L127-L136)
 - [packages/coding-agent/src/cli/args.ts 155-162](https://github.com/Digital-Frontier-LDA/flynn-code/blob/c1d6419f7b1d29228611e473b52e76efd1288310/packages/coding-agent/src/cli/args.ts#L155-L162)

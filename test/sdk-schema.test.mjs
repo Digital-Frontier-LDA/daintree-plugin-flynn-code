@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MPATH = path.join(ROOT, "plugin.json");
 const SDK_PKG_SHA = "a65359071a7c9a1c23d71d7c317f5faf5768a2f9582edfdd5c676580e56dc2e0";
-const SCHEMA_URL = "https://raw.githubusercontent.com/daintreehq/daintree/v0.55.0/schemas/plugin.schema.json";
+const SCHEMA_URL = "https://raw.githubusercontent.com/daintreehq/daintree/19d3394aeca1f4ed764d5ac771f38419fbf88b1f/schemas/plugin.schema.json";
 // The pinned SDK texts the origin checks must produce exactly; validate.ts
 // prefixes each message with its joined issue path.
 const SCOPE_REQUIRED = "scope: A plugin discovered under a project's .daintree/plugins/ must declare \"scope\": \"project\" — the host will not load a project-local plugin that has not opted in.";

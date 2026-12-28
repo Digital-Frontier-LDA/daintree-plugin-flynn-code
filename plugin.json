@@ -1,5 +1,5 @@
 {
-	"$schema": "https://raw.githubusercontent.com/daintreehq/daintree/v0.55.0/schemas/plugin.schema.json",
+	"$schema": "https://raw.githubusercontent.com/daintreehq/daintree/19d3394aeca1f4ed764d5ac771f38419fbf88b1f/schemas/plugin.schema.json",
 	"name": "digitalfrontier.flynn",
 	"version": "0.3.0",
 	"displayName": "Flynn Code",

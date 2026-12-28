@@ -51,7 +51,7 @@ test("manifest: identity, schema pin, engine floor, capability", () => {
   assert.equal(manifest.tagline, "Run Flynn Code in Daintree.");
   assert.match(manifest.description, /Registers Flynn Code as a Daintree agent/);
   assert.equal(manifest.$schema,
-    "https://raw.githubusercontent.com/daintreehq/daintree/v0.55.0/schemas/plugin.schema.json");
+    "https://raw.githubusercontent.com/daintreehq/daintree/19d3394aeca1f4ed764d5ac771f38419fbf88b1f/schemas/plugin.schema.json");
   assert.equal(manifest.engines.daintree, ">=0.55.0");
   assert.deepEqual([manifest.authors, manifest.capabilities], [[{ name: "Digital Frontier" }], ["agent:register"]]);
 });

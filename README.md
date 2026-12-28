@@ -7,6 +7,7 @@ It is a set of declarations with no code of its own: an agent entry, an icon and
 ## Requirements
 
 - Daintree 0.55.0 or later.
+- Flynn Code **[minimum version to be confirmed]** or later for opening prompts.
 - The `flynn` CLI from npm, which needs Node.js 22.19 or later:
 
   ```sh
@@ -46,7 +47,9 @@ Flynn Code saves the key it uses. The plugin does not read or store it.
 
 Opening prompts require Flynn Code **[minimum version to be confirmed]** or later, and older versions stop with `Error: Unknown option: -msg` while reading arguments, before checking project trust, loading extensions, reading prompt files or starting the task.
 
-When you enable the Daintree MCP server for a project, Daintree loads a temporary extension for the pane. Daintree passes the server key only through the pane’s environment. The command line and extension file contain no key. To turn off MCP for a launch, add Flynn Code’s `--no-mcp` flag. This disables all MCP servers for that run.
+In **Project settings → General → Agent integrations**, choose **Core** or **Full** to enable the Daintree MCP server, or **Off** to disable it. The change applies to new panes.
+
+When enabled, Daintree loads a temporary extension for the pane. Daintree passes the server key only through the pane’s environment. The command line and extension file contain no key. To turn off MCP for a launch, add Flynn Code’s `--no-mcp` flag. This disables all MCP servers for that run.
 
 In ultra mode, subagents can use the Daintree server too, with the same rights as the pane that started them.
 

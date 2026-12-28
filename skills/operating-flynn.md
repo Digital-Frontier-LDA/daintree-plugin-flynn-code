@@ -24,6 +24,8 @@ flynn --list-models
 
 `-msg` takes the next argument as literal text, including a leading `-` or `@`. For a headless launch with an opening prompt, Daintree uses `--print -msg` as in the second example. Flynn Code runs in print mode and exits after the reply.
 
+Older versions of Flynn Code stop with `Error: Unknown option: -msg` when you supply an opening prompt.
+
 ## Resume
 
 ```sh
