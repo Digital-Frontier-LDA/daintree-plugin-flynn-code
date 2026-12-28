@@ -3,9 +3,11 @@ import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import {
   appendFileSync, closeSync, copyFileSync, mkdirSync, openSync, readFileSync,
-  readdirSync, readlinkSync, unlinkSync, writeFileSync,
+  readdirSync, readlinkSync, realpathSync, unlinkSync, writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
 import { fakeMcpServer } from "./fake-mcp-server.mjs";
 import { fakeModelServer } from "./fake-openai-server.mjs";
@@ -22,6 +24,10 @@ let argvClean = true;
 let samples = 0;
 
 function report(ok, description) {
+  if (containsKey(description) || /[\r\n]/.test(description)) {
+    ok = false;
+    description = "unsafe result suppressed";
+  }
   const line = `${ok ? "PASS" : "FAIL"} ${description}`;
   if (!ok) process.exitCode = 1;
   appendFileSync(summary, line + "\n");
@@ -69,18 +75,26 @@ async function listen(server) {
   return server.address().port;
 }
 
-async function record(dir, project, env, flags) {
-  // All flags are fixed strings or paths under mktemp. The binary path is
-  // expanded as one quoted argument by script's shell, even with spaces.
-  const command = 'exec "$FLYNN_BIN" ' + flags.join(" ") + ' --print "Find a moonberry."';
+async function record(dir, project, env, command, interact) {
+  if (containsKey(command)) throw new Error("Key in command");
   const diagnostics = openSync(join(dir, "script.log"), "wx");
   const before = samples;
   const timer = setInterval(sample, 75);
   try {
     const child = spawn("timeout", [
       "--kill-after=5s", "60s", "script", "-q", "-e", "-c", command, join(dir, "terminal.raw"),
-    ], { cwd: project, env, stdio: ["ignore", "ignore", diagnostics] });
-    const [code] = await once(child, "close");
+    ], { cwd: project, env, stdio: interact ? ["pipe", "pipe", diagnostics] : ["ignore", "ignore", diagnostics] });
+    const closed = once(child, "close");
+    if (interact) {
+      try {
+        await interact(child);
+      } catch (error) {
+        child.kill("SIGTERM");
+        await closed;
+        throw error;
+      }
+    }
+    const [code] = await closed;
     return code;
   } finally {
     clearInterval(timer);
@@ -152,7 +166,8 @@ async function runCase(name) {
       ...extension.args,
     ];
     if (disabled) flags.push("--no-mcp");
-    code = await record(dir, project, env, flags);
+    const command = 'exec "$FLYNN_BIN" ' + flags.join(" ") + ' --print "Find a moonberry."';
+    code = await record(dir, project, env, command);
   } finally {
     for (const listener of [server, model]) {
       listener.close();
@@ -203,7 +218,277 @@ async function attempt(name) {
   }
 }
 
+const cases = ["launch", "off", "restart", "trust-yes", "trust-no"];
+
+class UnsafeHome extends Error {}
+
+function isTemporaryTree() {
+  return /^\/tmp\/live-mcp\.[A-Za-z0-9]{8}$/.test(root)
+    && process.env.HOME === scratch && realpathSync(scratch) === scratch;
+}
+
+function guardHome(dir, env, project) {
+  const home = join(dir, "home");
+  const agent = join(home, ".flynn", "agent");
+  try {
+    if (isTemporaryTree() && dir.startsWith(scratch + "/") && env.HOME === home
+        && env.FLYNN_CODING_AGENT_DIR === agent && project === join(dir, "project")
+        && [home, agent, project].every(path => realpathSync(path) === path)) return;
+  } catch {
+    // Missing or unreadable directories must also stop the run.
+  }
+  throw new UnsafeHome();
+}
+
+function prepareCase(name) {
+  const dir = join(scratch, name);
+  mkdirSync(dir);
+  const base = name === "restart" ? join(scratch, "launch") : dir;
+  const home = join(base, "home");
+  const agent = join(home, ".flynn", "agent");
+  const project = join(base, "project");
+  const tmp = join(dir, "tmp");
+  mkdirSync(tmp);
+  if (name !== "restart") {
+    mkdirSync(home);
+    mkdirSync(project);
+    mkdirSync(join(agent, "extensions"), { recursive: true });
+    // Observe the actual answer, including a refusal. This home extension
+    // neither registers tools nor answers prompts.
+    writeFileSync(join(agent, "extensions", "observe.js"), `
+      import { appendFileSync } from "node:fs";
+      export default function observe(pi) {
+        pi.on("session_start", (_event, ctx) => {
+          const state = ctx.isProjectTrusted();
+          appendFileSync(process.env.TEST_SESSION_LOG,
+            (state === true ? "trusted" : state === false ? "untrusted" : "unknown") + "\\n");
+        });
+      }
+    `);
+  }
+  const answer = name.startsWith("trust-") ? name.slice(6) : null;
+  if (answer) {
+    // Make the folder nonempty and give Flynn local configuration to
+    // consider, without shadowing the launch server if trust is granted.
+    mkdirSync(join(project, ".flynn"));
+    writeFileSync(join(project, ".flynn", "mcp.json"), JSON.stringify({
+      mcpServers: { orchard: { type: "http", url: "http://127.0.0.1:1/mcp", enabled: false } },
+    }));
+    writeFileSync(join(project, "AGENTS.md"), "A made-up plum orchard.\n");
+  }
+  const events = [];
+  const log = label => {
+    events.push(label);
+    appendFileSync(join(dir, "events.log"), label + "\n");
+  };
+  const { server, stats } = fakeMcpServer(bearer, log);
+  const model = fakeModelServer(false, label => {
+    if (label !== "listening") sample();
+    log(label);
+  }, name === "restart");
+  const env = {
+    PATH: process.env.PATH, SHELL: "/bin/sh", TERM: "xterm", LANG: "C.UTF-8",
+    HOME: home, TMPDIR: tmp, TMP: tmp, TEMP: tmp, FLYNN_CODING_AGENT_DIR: agent,
+    TEST_SESSION_LOG: join(dir, "session.log"), FLYNN_MODE: "lite",
+    FLYNN_API_KEY: apiKey, PI_OFFLINE: "1",
+    NODE_OPTIONS: `--import=${new URL("./loopback.mjs", import.meta.url).href}`,
+  };
+  writeFileSync(env.TEST_SESSION_LOG, "");
+  return { name, dir, base, env, project, answer, events, log, server, stats, model };
+}
+
+function snapshot(terminal) {
+  const buffer = terminal.buffer.active;
+  return Array.from({ length: terminal.rows }, (_, i) =>
+    buffer.getLine(buffer.viewportY + i)?.translateToString(true) ?? "").join("\n");
+}
+
+// Only respond to the project question. For a selection menu, use the
+// visible cursor instead of assuming which answer is selected by default.
+function trustKeys(screen, answer) {
+  const lines = screen.split("\n");
+  const yes = lines.findIndex(line => /\byes\b/i.test(line));
+  const no = lines.findIndex(line => /\bno\b/i.test(line));
+  if (yes >= 0 && no >= 0 && yes !== no) {
+    const current = [yes, no].find(i => /[>❯›▶●→]/.test(lines[i]));
+    if (current !== undefined) {
+      const target = answer === "yes" ? yes : no;
+      if (current === target) return "\r";
+      return target > current ? "\x1b[B" : "\x1b[A";
+    }
+  }
+  return answer === "yes" ? "y" : "n";
+}
+
+// Keep the full frame in scratch. Publish only the question, visible
+// choices and tool indicators, with no terminal output or paths copied.
+function describePrompt(screen, events, stats) {
+  const choices = [
+    [/\byes\b/i, "Yes"], [/\bno\b/i, "No"], [/y\s*\/\s*n/i, "y/n"],
+    [/\benter\b/i, "Enter"], [/\besc(?:ape)?\b/i, "Esc"],
+  ].filter(([pattern]) => pattern.test(screen)).map(([, label]) => label);
+  return [
+    'screen="Trust project folder?"', "choices=" + (choices.join(",") || "unknown"),
+    "toolOnScreen=" + screen.includes("echo_made_up"),
+    "listed=" + events.includes("list"), "calls=" + events.filter(e => e === "call").length,
+    "connections=" + stats.connections,
+  ].join(" ");
+}
+
+async function interactive(test, Terminal) {
+  const { name, dir, base, project, env, answer, events, log, stats } = test;
+  guardHome(base, env, project);
+  const command = readFileSync(join(dir, "command"), "utf8");
+  const extension = command.includes("--extension");
+  if (extension !== (name !== "off")) throw new Error("Unexpected extension");
+  if (extension) {
+    env.DAINTREE_MCP_TOKEN = bearer;
+    env.DAINTREE_MCP_URL = `http://127.0.0.1:${env.TEST_MCP_PORT}/mcp`;
+  }
+
+  let before;
+  let sent = false;
+  let quit = false;
+  let screen = "";
+  const session = () => readFileSync(env.TEST_SESSION_LOG, "utf8").trim();
+  const code = await record(dir, project, env, command, async child => {
+    const terminal = new Terminal({ cols: 80, rows: 24, allowProposedApi: true });
+    child.stdout.on("data", chunk => terminal.write(chunk));
+    child.stdin.on("error", () => {}); // A process can exit between polling and writing.
+    try {
+      while (child.exitCode === null && child.signalCode === null) {
+        await delay(100);
+        screen = snapshot(terminal);
+        if (answer && !sent) {
+          if (!screen.includes("Trust project folder?")) continue;
+          await delay(700);
+          screen = snapshot(terminal);
+          if (!screen.includes("Trust project folder?")) continue;
+          guardHome(base, env, project);
+          writeFileSync(join(dir, "before.txt"), screen, { flag: "wx" });
+          before = describePrompt(screen, events, stats);
+          const key = trustKeys(screen, answer);
+          if (key.startsWith("\x1b")) {
+            child.stdin.write(key);
+            await delay(300);
+            const menu = snapshot(terminal);
+            if (!menu.includes("Trust project folder?") || trustKeys(menu, answer) !== "\r") {
+              throw new Error("Cannot confirm selected answer");
+            }
+            guardHome(base, env, project);
+            before = describePrompt(menu, events, stats);
+          }
+          log("answer");
+          child.stdin.write(key.startsWith("\x1b") ? "\r" : key);
+          sent = true;
+        }
+        if (name === "restart" && !sent && session()) {
+          await delay(800);
+          child.stdin.write("Find another plum.");
+          await delay(200);
+          child.stdin.write("\r");
+          sent = true;
+        }
+        if (!quit && events.some(e => e.startsWith("parent-") && !e.startsWith("parent-ask-"))) {
+          await delay(800);
+          screen = snapshot(terminal);
+          child.stdin.write("\x04");
+          quit = true;
+        }
+      }
+    } finally {
+      terminal.dispose();
+    }
+  });
+  const observed = session();
+  const state = ["trusted", "untrusted"].includes(observed) ? observed : "unknown";
+  const split = events.indexOf("answer");
+  const after = events.slice(split + 1);
+  const calls = after.filter(e => e === "call").length;
+  const listed = events.includes("list");
+  const resumed = after.includes("resumed");
+  const terminal = stripVTControlCharacters(readFileSync(join(dir, "terminal.raw"), "utf8"));
+  const finished = status => after.includes("parent-" + status)
+    && (screen.includes("parent berry " + status) || terminal.includes("parent berry " + status));
+  const answered = listed && calls === 1 && events.indexOf("list") < events.indexOf("call") && finished("answered");
+  const absent = calls === 0 && finished("absent");
+  let ok = code === 0 && quit && !events.includes("unauthorized") && !events.includes("invalid");
+  if (answer) {
+    ok &&= sent && split >= 0 && state === (answer === "yes" ? "trusted" : "untrusted")
+      && (answered || (answer === "no" && absent));
+  } else if (name === "off") {
+    ok &&= !extension && absent && stats.connections === 0 && !listed;
+  } else {
+    ok &&= answered && (name !== "restart" || (sent && resumed));
+  }
+  const detail = [
+    name, `exit=${code}`, `extension=${extension}`,
+    ...(answer ? [`before ${before ?? "prompt-not-observed"}`, `after state=${state}`] : []),
+    ...(name === "restart" ? [`resumed=${resumed}`] : []),
+    `listed=${after.includes("list")}`, `calls=${calls}`, `connections=${stats.connections}`,
+    `tool=${answered ? "answered" : absent ? "absent" : "unknown"}`,
+  ].join(" ");
+  report(ok, detail);
+}
+
+async function daintree() {
+  const cwd = process.env.DAINTREE_DIR;
+  const tests = cases.map(prepareCase);
+  let ready = false;
+  try {
+    const ports = {};
+    for (const test of tests) {
+      ports[test.name] = await listen(test.server);
+      test.env.TEST_MCP_PORT = String(ports[test.name]);
+      test.env.TEST_MODEL_PORT = String(await listen(test.model));
+    }
+    const driver = "electron/services/__tests__/daintree-steps.test.ts";
+    const diagnostics = openSync(join(scratch, "vitest.log"), "wx");
+    try {
+      const result = spawnSync("./node_modules/.bin/vitest", ["run", driver], {
+        cwd, timeout: 180_000, stdio: ["ignore", diagnostics, diagnostics],
+        env: { ...process.env, LIVE_ROOT: scratch, LIVE_PORTS: JSON.stringify(ports), LIVE_BEARER: bearer },
+      });
+      ready = result.status === 0 && !result.error;
+    } finally {
+      closeSync(diagnostics);
+    }
+    const installed = readdirSync(scratch).includes("installed");
+    report(installed, "Daintree install");
+    report(ready && installed, "Daintree commands");
+    const { Terminal } = createRequire(join(cwd, "package.json"))("@xterm/headless");
+    for (const test of tests) {
+      if (!ready || !installed) {
+        report(false, test.name + " missing Daintree commands");
+        continue;
+      }
+      try {
+        await interactive(test, Terminal);
+      } catch (error) {
+        if (error instanceof UnsafeHome) throw error;
+        report(false, test.name + " interactive recording error");
+      }
+    }
+  } finally {
+    for (const { server, model } of tests) {
+      for (const listener of [server, model]) {
+        listener.close();
+        listener.closeAllConnections();
+      }
+    }
+  }
+}
+
 async function main() {
+  if (!isTemporaryTree()) return report(false, "temporary HOME required");
+  if (process.env.DAINTREE_DIR) {
+    try {
+      await daintree();
+    } catch (error) {
+      if (error instanceof UnsafeHome) return report(false, "unsafe HOME or project");
+      report(false, "Daintree harness error");
+    }
+  }
   for (const [name, label] of [
     ["trusted", "(a) listed and answered"],
     ["refusal", "(b) explicit refusal (--no-approve)"],
