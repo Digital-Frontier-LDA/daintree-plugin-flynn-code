@@ -119,12 +119,18 @@ PASS (f) planted leak detected by (e) exit=0 listed=true calls=1
 
 ## Live MCP probe with Daintree's own commands (Linux)
 
-- Harness head — pending
+- Harness head — c1b8ed90154cc22ce098a4d0489cda1d624025e6
 - Daintree — v0.55.0, its own plugin install and launch code
 - Flynn Code — an unreleased test build of Flynn Code that knows `-msg`, checked by its sha512
 
 ```text
-<paste the run lines here>
+PASS Daintree install
+PASS Daintree commands
+PASS launch exit=0 extension=true listed=true calls=1 connections=3 tool=answered
+PASS off exit=0 extension=false listed=false calls=0 connections=0 tool=absent
+PASS restart exit=0 extension=true resumed=true listed=true calls=1 connections=3 tool=answered
+PASS trust-yes exit=0 extension=true before screen="Trust project folder?" choices=Trust,Trust parent folder,Trust (this session only),Do not trust,Do not trust (this session only) toolOnScreen=false listed=false calls=0 connections=0 after state=trusted notice=none listed=true calls=1 connections=3 tool=answered
+PASS trust-no exit=0 extension=true before screen="Trust project folder?" choices=Trust,Trust parent folder,Trust (this session only),Do not trust,Do not trust (this session only) toolOnScreen=false listed=false calls=0 connections=0 after state=untrusted notice=chose-not listed=true calls=1 connections=3 tool=answered
 ```
 
 After "Do not trust", Daintree's tools are still listed and called, as the README warns.
@@ -132,7 +138,13 @@ After "Do not trust", Daintree's tools are still listed and called, as the READM
 With the published Flynn Code 1.11.1-flynn.2, Daintree's own launch command ends at once:
 
 ```text
-<paste the 1.11.1-flynn.2 lines here>
+PASS Daintree install
+PASS Daintree commands
+FAIL launch exit=1 extension=true listed=false calls=0 connections=0 tool=unknown
+FAIL off exit=1 extension=false listed=false calls=0 connections=0 tool=unknown
+FAIL restart exit=0 extension=true resumed=false listed=true calls=0 connections=3 tool=unknown
+FAIL trust-yes exit=1 extension=true before prompt-not-observed after state=unknown notice=none listed=false calls=0 connections=0 tool=unknown
+FAIL trust-no exit=1 extension=true before prompt-not-observed after state=unknown notice=none listed=false calls=0 connections=0 tool=unknown
 ```
 
 Its recorded screen shows `Error: Unknown option: -msg`.
