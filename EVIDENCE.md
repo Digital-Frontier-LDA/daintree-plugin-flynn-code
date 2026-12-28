@@ -117,6 +117,26 @@ PASS (e) argv and files samples=112 argvClean=true hits=0
 PASS (f) planted leak detected by (e) exit=0 listed=true calls=1
 ```
 
+## Live MCP probe with Daintree's own commands (Linux)
+
+- Harness head — 7830dda7a4380b0a1f718cdd05a4a29292c7a3cf
+- Daintree — v0.55.0 (19d3394aeca1f4ed764d5ac771f38419fbf88b1f), its own plugin install and launch code
+- Flynn Code — flynn-code aa0fb8f1, unreleased (a test package that knows `-msg`, checked by its sha512)
+
+```text
+PASS Daintree install
+PASS Daintree commands
+PASS launch exit=0 extension=true listed=true calls=1 connections=3 tool=answered
+PASS off exit=0 extension=false listed=false calls=0 connections=0 tool=absent
+PASS restart exit=0 extension=true resumed=true listed=true calls=1 connections=3 tool=answered
+PASS trust-yes ... before: menu shown, toolOnScreen=false calls=0 connections=0; after state=trusted, tool=answered
+PASS trust-no ... before: menu shown, toolOnScreen=false calls=0 connections=0; after state=untrusted, tool=answered
+```
+
+After "Do not trust", Daintree's tools are still listed and called, as the README warns. The notice "Not used, because nobody trusted this folder yet: AGENTS.md" was not seen on the screen in either trust case.
+
+The published Flynn Code 1.11.1-flynn.2 refuses Daintree's own launch command cleanly: it prints `Error: Unknown option: -msg`, exits with code 1 and starts nothing.
+
 ## Detection and guard controls
 
 [test/plugin.test.js](test/plugin.test.js) compares the declared primary patterns in order with fixed regular expression literals using the `im` flags. An altered declaration must fail the comparison. The detection fixtures use the reviewed literals directly.
