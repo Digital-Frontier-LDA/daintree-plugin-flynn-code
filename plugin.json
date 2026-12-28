@@ -37,7 +37,7 @@
 				"launchMcp": { "format": "pi-mcp-extension" },
 				"initialPromptForm": {
 					"interactive": { "args": ["-msg", "{prompt}"] },
-					"headless": { "args": ["-msg", "{prompt}"] }
+					"headless": { "args": ["--print", "-msg", "{prompt}"], "caveat": "exits-after-reply" }
 				}
 			}
 		],
