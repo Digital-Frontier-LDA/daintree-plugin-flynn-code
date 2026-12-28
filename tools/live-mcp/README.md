@@ -4,8 +4,8 @@
 
 Start **Flynn live check** manually with a reviewed plugin ref containing
 this harness and the expected npm `sha512-` integrity for the exact Flynn
-Code version. The defaults use Flynn Code 1.11.1-flynn.2 and Daintree
-v0.55.0. Only `summary.txt` is uploaded, for seven days.
+Code version; the version has no default and must be one that accepts
+`-msg`. Daintree defaults to v0.55.0. Only `summary.txt` is uploaded, for seven days.
 
 The workflow sets `DAINTREE_DIR` to a disposable checkout with its npm
 dependencies installed. The harness packs the plugin and runs
@@ -25,13 +25,18 @@ exchange, and a fresh server must answer another call.
 
 The two trust cases use separate new homes and projects without a trust
 override. The harness checks the temporary paths before answering the
-visible project question. The summary records the question, recognized
-choices, whether the echo tool was visible, and server activity before the
-answer. A listing shows server discovery. Only a successful tool call
+visible project question. It checks the cursor after each arrow key and
+presses Enter only when the exact `Trust` or `Do not trust` option is selected.
+The summary records the question, visible choices, whether the echo tool
+was visible, and server activity before the answer. A listing shows
+server discovery. Only a successful tool call
 proves the agent can use it. Afterward the session must report the chosen
 trust state. Yes must yield an echo. No must yield either an echo or an
 explicit absent result from the model's tool lookup. A missing prompt,
-unknown result or timeout fails. Raw frames stay in temporary storage.
+unknown result or timeout fails. Each project contains a made-up note in
+`AGENTS.md`, and the informational `notTrustedNotice` flag records whether
+Flynn showed the notice about skipping that file after the answer.
+Raw frames stay in temporary storage.
 
 ## Standalone print cases
 

@@ -274,7 +274,7 @@ function prepareCase(name) {
     writeFileSync(join(project, ".flynn", "mcp.json"), JSON.stringify({
       mcpServers: { orchard: { type: "http", url: "http://127.0.0.1:1/mcp", enabled: false } },
     }));
-    writeFileSync(join(project, "AGENTS.md"), "A made-up plum orchard.\n");
+    writeFileSync(join(project, "AGENTS.md"), "Made-up note for a test.\n");
   }
   const events = [];
   const log = label => {
@@ -303,30 +303,39 @@ function snapshot(terminal) {
     buffer.getLine(buffer.viewportY + i)?.translateToString(true) ?? "").join("\n");
 }
 
-// Only respond to the project question. For a selection menu, use the
-// visible cursor instead of assuming which answer is selected by default.
-function trustKeys(screen, answer) {
-  const lines = screen.split("\n");
-  const yes = lines.findIndex(line => /\byes\b/i.test(line));
-  const no = lines.findIndex(line => /\bno\b/i.test(line));
-  if (yes >= 0 && no >= 0 && yes !== no) {
-    const current = [yes, no].find(i => /[>❯›▶●→]/.test(lines[i]));
-    if (current !== undefined) {
-      const target = answer === "yes" ? yes : no;
-      if (current === target) return "\r";
-      return target > current ? "\x1b[B" : "\x1b[A";
-    }
+const trustLabels = [
+  "Trust", "Trust parent folder", "Trust (this session only)",
+  "Do not trust", "Do not trust (this session only)",
+];
+
+function trustOptions(screen) {
+  const options = [];
+  for (const line of screen.split("\n")) {
+    const [, cursor, text] = line.trim().match(/^([>❯›▶●→])?\s*(.*)$/);
+    const label = /^Trust parent folder \(.+\)$/.test(text) ? "Trust parent folder" : text;
+    if (trustLabels.includes(label)) options.push({ label, selected: Boolean(cursor) });
   }
-  return answer === "yes" ? "y" : "n";
+  return options;
+}
+
+// Move one row at a time, using the visible cursor on each redraw.
+function trustKeys(screen, answer) {
+  const options = trustOptions(screen);
+  if (!screen.includes("Trust project folder?") || options.length !== trustLabels.length
+      || options.some(({ label }, i) => label !== trustLabels[i])
+      || options.filter(option => option.selected).length !== 1) {
+    throw new Error("Unexpected project trust menu");
+  }
+  const current = options.findIndex(option => option.selected);
+  const target = trustLabels.indexOf(answer === "yes" ? "Trust" : "Do not trust");
+  if (current === target) return "\r";
+  return target > current ? "\x1b[B" : "\x1b[A";
 }
 
 // Keep the full frame in scratch. Publish only the question, visible
 // choices and tool indicators, with no terminal output or paths copied.
 function describePrompt(screen, events, stats) {
-  const choices = [
-    [/\byes\b/i, "Yes"], [/\bno\b/i, "No"], [/y\s*\/\s*n/i, "y/n"],
-    [/\benter\b/i, "Enter"], [/\besc(?:ape)?\b/i, "Esc"],
-  ].filter(([pattern]) => pattern.test(screen)).map(([, label]) => label);
+  const choices = trustOptions(screen).map(option => option.label);
   return [
     'screen="Trust project folder?"', "choices=" + (choices.join(",") || "unknown"),
     "toolOnScreen=" + screen.includes("echo_made_up"),
@@ -348,12 +357,17 @@ async function interactive(test, Terminal) {
 
   let before;
   let sent = false;
+  let notTrustedNotice = false;
   let quit = false;
   let screen = "";
   const session = () => readFileSync(env.TEST_SESSION_LOG, "utf8").trim();
   const code = await record(dir, project, env, command, async child => {
     const terminal = new Terminal({ cols: 80, rows: 24, allowProposedApi: true });
-    child.stdout.on("data", chunk => terminal.write(chunk));
+    child.stdout.on("data", chunk => terminal.write(chunk, () => {
+      if (answer && sent && !notTrustedNotice) {
+        notTrustedNotice = snapshot(terminal).includes("Not used, because nobody trusted this folder yet: AGENTS.md");
+      }
+    }));
     child.stdin.on("error", () => {}); // A process can exit between polling and writing.
     try {
       while (child.exitCode === null && child.signalCode === null) {
@@ -366,20 +380,23 @@ async function interactive(test, Terminal) {
           if (!screen.includes("Trust project folder?")) continue;
           guardHome(base, env, project);
           writeFileSync(join(dir, "before.txt"), screen, { flag: "wx" });
-          before = describePrompt(screen, events, stats);
-          const key = trustKeys(screen, answer);
-          if (key.startsWith("\x1b")) {
+          let key = trustKeys(screen, answer);
+          for (let moves = 0; key !== "\r" && moves < trustLabels.length - 1; moves++) {
             child.stdin.write(key);
             await delay(300);
-            const menu = snapshot(terminal);
-            if (!menu.includes("Trust project folder?") || trustKeys(menu, answer) !== "\r") {
-              throw new Error("Cannot confirm selected answer");
-            }
+            screen = snapshot(terminal);
             guardHome(base, env, project);
-            before = describePrompt(menu, events, stats);
+            key = trustKeys(screen, answer);
           }
+          await delay(100);
+          const menu = snapshot(terminal);
+          guardHome(base, env, project);
+          if (trustKeys(menu, answer) !== "\r") {
+            throw new Error("Cannot confirm selected answer");
+          }
+          before = describePrompt(menu, events, stats);
           log("answer");
-          child.stdin.write(key.startsWith("\x1b") ? "\r" : key);
+          child.stdin.write("\r");
           sent = true;
         }
         if (name === "restart" && !sent && session()) {
@@ -423,7 +440,8 @@ async function interactive(test, Terminal) {
   }
   const detail = [
     name, `exit=${code}`, `extension=${extension}`,
-    ...(answer ? [`before ${before ?? "prompt-not-observed"}`, `after state=${state}`] : []),
+    ...(answer ? [`before ${before ?? "prompt-not-observed"}`, `after state=${state}`,
+      `notTrustedNotice=${notTrustedNotice}`] : []),
     ...(name === "restart" ? [`resumed=${resumed}`] : []),
     `listed=${after.includes("list")}`, `calls=${calls}`, `connections=${stats.connections}`,
     `tool=${answered ? "answered" : absent ? "absent" : "unknown"}`,
