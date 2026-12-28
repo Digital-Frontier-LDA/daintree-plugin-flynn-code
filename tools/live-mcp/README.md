@@ -28,7 +28,9 @@ start in `mcp.log`, alongside the server's TCP connection events.
   project before the first connection, list the launch extension's tool and
   answer with one echo call.
 - **Never trusted** starts with no saved decision and neither `--approve` nor
-  `--no-approve`, as Daintree launches it. The same echo result passes under
+  `--no-approve`, in print mode (`--print`), where Flynn Code never asks about
+  trust; Daintree starts an interactive terminal instead, which is checked on
+  the hosted runner. The same echo result passes under
   the same trust condition. If Flynn asks `Trust project folder?`, the probe
   supplies no answer. That path passes only on a clean exit with no model
   request and zero MCP connections.
